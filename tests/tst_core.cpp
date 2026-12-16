@@ -186,7 +186,7 @@ void TestCore::routeLink_sameFileWithFragmentScrolls()
     const QString docs = canonicalRoot(tmp);
     writeFile(docs + "/a.md");
 
-    const QUrl url(QStringLiteral("file://%1/a.md#sec%20two").arg(docs));
+    const QUrl url(QUrl::fromLocalFile(docs).toString(QUrl::FullyEncoded) + QStringLiteral("/a.md#sec%20two"));
     const LinkAction action = holotext::core::routeLink(url, docs + "/a.md");
     QCOMPARE(action.kind, LinkAction::Scroll);
     QCOMPARE(action.fragment, QStringLiteral("sec two"));
@@ -210,7 +210,7 @@ void TestCore::routeLink_percentEncodedPathsAreDecoded()
     const QString docs = canonicalRoot(tmp);
     writeFile(docs + "/with space.md");
 
-    const QUrl url(QStringLiteral("file://%1/with%20space.md").arg(docs));
+    const QUrl url(QUrl::fromLocalFile(docs).toString(QUrl::FullyEncoded) + QStringLiteral("/with%20space.md"));
     const LinkAction action = holotext::core::routeLink(url, QString());
     QCOMPARE(action.kind, LinkAction::Open);
     QCOMPARE(action.path, docs + "/with space.md");
