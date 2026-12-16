@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.esteban_plaza.holotext</id>
+  <name>holotext</name>
+  <summary>Markdown viewer with Mermaid diagrams and live reload</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      holotext is a Markdown viewer built with Qt 6 and QML. It renders GitHub-flavored Markdown with
+      Mermaid diagrams, syntax-highlighted code, KaTeX math, callouts, task lists and footnotes,
+      and reloads live while you edit the file in any editor.
+    </p>
+    <ul>
+      <li>Mermaid flowcharts, sequence, class, state, Gantt, pie and mind-map diagrams, themed to match the app</li>
+      <li>Full-screen diagram view with pan and zoom</li>
+      <li>Outline sidebar that follows your scroll position</li>
+      <li>Dark and light themes, find in page, zoom and PDF export</li>
+    </ul>
+  </description>
+  <url type="homepage">https://github.com/esteban-plaza/holotext</url>
+  <launchable type="desktop-id">io.github.esteban_plaza.holotext.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-16"/>
+  </releases>
+</component>

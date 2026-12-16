@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=holotext
+GenericName=Markdown Viewer
+Comment=Markdown with Mermaid diagrams, math and live reload
+Exec=holotext %f
+Icon=io.github.esteban_plaza.holotext
+Terminal=false
+Categories=Office;Viewer;Utility;Qt;
+Keywords=markdown;md;mermaid;diagram;readme;viewer;
+MimeType=text/markdown;text/x-markdown;
+StartupWMClass=io.github.esteban_plaza.holotext

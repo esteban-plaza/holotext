@@ -1,0 +1,290 @@
+#include <QtTest>
+
+#include "core.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QTemporaryDir>
+#include <QUrl>
+
+using namespace holotext::core;
+
+class TestCore : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void nextZoom_data();
+    void nextZoom();
+    void pushRecent_movesToFrontDedupesAndCaps();
+    void displayDir_data();
+    void displayDir();
+    void listMarkdownFiles_filtersAndSorts();
+    void outlineParents_nestsByLevel();
+    void outlineParents_withoutH1AndEmpty();
+    void outlineDepths_nested();
+    void outlineDepths_siblingsAndSkippedLevels();
+    void outlineDepths_skippedLevel();
+
+    void routeLink_otherMarkdownFileOpensWithFragment();
+    void routeLink_sameFileWithFragmentScrolls();
+    void routeLink_sameFileWithoutFragmentReopens();
+    void routeLink_percentEncodedPathsAreDecoded();
+    void routeLink_nonMarkdownFilesGoToDesktop();
+    void routeLink_missingFilesAndFoldersAreErrors();
+    void routeLink_webAndMailLinksAreExternal_data();
+    void routeLink_webAndMailLinksAreExternal();
+    void routeLink_otherSchemesAreIgnored_data();
+    void routeLink_otherSchemesAreIgnored();
+
+    void resourceDir_findsWebIndexFromEnvironment();
+
+private:
+    static void writeFile(const QString& path, const QByteArray& data = "x");
+    static QString canonicalRoot(const QTemporaryDir& tmp);
+};
+
+void TestCore::writeFile(const QString& path, const QByteArray& data)
+{
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write(data);
+}
+
+QString TestCore::canonicalRoot(const QTemporaryDir& tmp)
+{
+    // macOS temp dirs live behind a symlink; routeLink compares canonical paths.
+    return QFileInfo(tmp.path()).canonicalFilePath();
+}
+
+void TestCore::nextZoom_data()
+{
+    QTest::addColumn<double>("current");
+    QTest::addColumn<int>("direction");
+    QTest::addColumn<double>("expected");
+
+    QTest::newRow("up") << 1.0 << 1 << 1.1;
+    QTest::newRow("down") << 1.0 << -1 << 0.9;
+    QTest::newRow("reset") << 1.37 << 0 << 1.0;
+    QTest::newRow("off-grid up snaps to next step") << 1.37 << 1 << 1.5;
+    QTest::newRow("off-grid down snaps to previous step") << 1.37 << -1 << 1.25;
+    QTest::newRow("clamps at top") << 3.0 << 1 << 3.0;
+    QTest::newRow("clamps at bottom") << 0.5 << -1 << 0.5;
+}
+
+void TestCore::nextZoom()
+{
+    QFETCH(double, current);
+    QFETCH(int, direction);
+    QFETCH(double, expected);
+    QCOMPARE(holotext::core::nextZoom(current, direction), expected);
+}
+
+void TestCore::pushRecent_movesToFrontDedupesAndCaps()
+{
+    QStringList recents;
+    for (int i = 0; i < kMaxRecents; ++i)
+        recents << QStringLiteral("/%1.md").arg(i);
+
+    QStringList out = holotext::core::pushRecent(recents, "/5.md");
+    QCOMPARE(out.first(), QStringLiteral("/5.md"));
+    QCOMPARE(out.count(QStringLiteral("/5.md")), 1);
+    QCOMPARE(out.size(), static_cast<qsizetype>(kMaxRecents));
+
+    out = holotext::core::pushRecent(recents, "/new.md");
+    QCOMPARE(out.first(), QStringLiteral("/new.md"));
+    QVERIFY(!out.contains(QStringLiteral("/7.md")));
+}
+
+void TestCore::displayDir_data()
+{
+    QTest::addColumn<QString>("folder");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("under home") << QStringLiteral("/home/ana/docs") << QStringLiteral("~/docs");
+    QTest::newRow("home itself") << QStringLiteral("/home/ana") << QStringLiteral("~");
+    // Prefix of another user's home must not be shortened.
+    QTest::newRow("other user with same prefix") << QStringLiteral("/home/anabel/docs")
+                                                 << QStringLiteral("/home/anabel/docs");
+    QTest::newRow("outside home") << QStringLiteral("/srv/notes") << QStringLiteral("/srv/notes");
+}
+
+void TestCore::displayDir()
+{
+    QFETCH(QString, folder);
+    QFETCH(QString, expected);
+    QCOMPARE(holotext::core::displayDir(folder, QStringLiteral("/home/ana")), expected);
+}
+
+void TestCore::listMarkdownFiles_filtersAndSorts()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString root = tmp.path();
+    for (const char* name : {"b.md", "A.markdown", "c.txt", "d.py", "e.MDX"})
+        writeFile(root + "/" + name);
+    QVERIFY(QDir(root).mkdir("folder.md"));
+
+    const QStringList files = holotext::core::listMarkdownFiles(root);
+    QStringList names;
+    for (const QString& f : files)
+        names << QFileInfo(f).fileName();
+    QCOMPARE(names, (QStringList{"A.markdown", "b.md", "e.MDX"}));
+    QVERIFY(QFileInfo(files.first()).isAbsolute());
+
+    QVERIFY(holotext::core::listMarkdownFiles(root + "/missing").isEmpty());
+}
+
+void TestCore::outlineParents_nestsByLevel()
+{
+    const QList<int> levels{1, 2, 3, 3, 2, 4, 1, 2};
+    QCOMPARE(holotext::core::outlineParents(levels), (QList<int>{-1, 0, 1, 1, 0, 4, -1, 6}));
+}
+
+void TestCore::outlineParents_withoutH1AndEmpty()
+{
+    QCOMPARE(holotext::core::outlineParents({2, 3, 2}), (QList<int>{-1, 0, -1}));
+    QVERIFY(holotext::core::outlineParents({}).isEmpty());
+}
+
+void TestCore::outlineDepths_nested()
+{
+    QCOMPARE(holotext::core::outlineDepths({1, 2, 3, 2, 1}), (QList<int>{0, 1, 2, 1, 0}));
+}
+
+void TestCore::outlineDepths_siblingsAndSkippedLevels()
+{
+    QCOMPARE(holotext::core::outlineDepths({2, 2, 3}), (QList<int>{0, 0, 1}));
+}
+
+void TestCore::outlineDepths_skippedLevel()
+{
+    QCOMPARE(holotext::core::outlineDepths({1, 3, 2}), (QList<int>{0, 1, 1}));
+}
+
+void TestCore::routeLink_otherMarkdownFileOpensWithFragment()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString docs = canonicalRoot(tmp);
+    writeFile(docs + "/a.md");
+    writeFile(docs + "/b.md");
+
+    QUrl url = QUrl::fromLocalFile(docs + "/b.md");
+    url.setFragment(QStringLiteral("intro"));
+    const LinkAction action = holotext::core::routeLink(url, docs + "/a.md");
+    QCOMPARE(action.kind, LinkAction::Open);
+    QCOMPARE(action.path, docs + "/b.md");
+    QCOMPARE(action.fragment, QStringLiteral("intro"));
+}
+
+void TestCore::routeLink_sameFileWithFragmentScrolls()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString docs = canonicalRoot(tmp);
+    writeFile(docs + "/a.md");
+
+    const QUrl url(QStringLiteral("file://%1/a.md#sec%20two").arg(docs));
+    const LinkAction action = holotext::core::routeLink(url, docs + "/a.md");
+    QCOMPARE(action.kind, LinkAction::Scroll);
+    QCOMPARE(action.fragment, QStringLiteral("sec two"));
+}
+
+void TestCore::routeLink_sameFileWithoutFragmentReopens()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString docs = canonicalRoot(tmp);
+    writeFile(docs + "/a.md");
+
+    const QUrl url = QUrl::fromLocalFile(docs + "/a.md");
+    QCOMPARE(holotext::core::routeLink(url, docs + "/a.md").kind, LinkAction::Open);
+}
+
+void TestCore::routeLink_percentEncodedPathsAreDecoded()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString docs = canonicalRoot(tmp);
+    writeFile(docs + "/with space.md");
+
+    const QUrl url(QStringLiteral("file://%1/with%20space.md").arg(docs));
+    const LinkAction action = holotext::core::routeLink(url, QString());
+    QCOMPARE(action.kind, LinkAction::Open);
+    QCOMPARE(action.path, docs + "/with space.md");
+}
+
+void TestCore::routeLink_nonMarkdownFilesGoToDesktop()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString docs = canonicalRoot(tmp);
+    writeFile(docs + "/pic.png", QByteArray("\x89PNG", 4));
+
+    const QUrl url = QUrl::fromLocalFile(docs + "/pic.png");
+    QCOMPARE(holotext::core::routeLink(url, QString()).kind, LinkAction::External);
+}
+
+void TestCore::routeLink_missingFilesAndFoldersAreErrors()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString docs = canonicalRoot(tmp);
+    QVERIFY(QDir(docs).mkdir("sub"));
+
+    const LinkAction missing = holotext::core::routeLink(QUrl::fromLocalFile(docs + "/nope.md"), QString());
+    QCOMPARE(missing.kind, LinkAction::Error);
+    QCOMPARE(missing.message, QStringLiteral("Not found: nope.md"));
+
+    const LinkAction folder = holotext::core::routeLink(QUrl::fromLocalFile(docs + "/sub"), QString());
+    QCOMPARE(folder.kind, LinkAction::Error);
+    QCOMPARE(folder.message, QStringLiteral("Folders can't be opened"));
+}
+
+void TestCore::routeLink_webAndMailLinksAreExternal_data()
+{
+    QTest::addColumn<QString>("href");
+
+    QTest::newRow("https") << QStringLiteral("https://example.com/x");
+    QTest::newRow("http") << QStringLiteral("http://a.b");
+    QTest::newRow("mailto") << QStringLiteral("mailto:me@example.com");
+}
+
+void TestCore::routeLink_webAndMailLinksAreExternal()
+{
+    QFETCH(QString, href);
+    QCOMPARE(holotext::core::routeLink(QUrl(href), QString()).kind, LinkAction::External);
+}
+
+void TestCore::routeLink_otherSchemesAreIgnored_data()
+{
+    QTest::addColumn<QString>("href");
+
+    QTest::newRow("javascript") << QStringLiteral("javascript:alert(1)");
+    QTest::newRow("data") << QStringLiteral("data:text/html,hi");
+    QTest::newRow("ftp") << QStringLiteral("ftp://x/y");
+}
+
+void TestCore::routeLink_otherSchemesAreIgnored()
+{
+    QFETCH(QString, href);
+    QCOMPARE(holotext::core::routeLink(QUrl(href), QString()).kind, LinkAction::Ignore);
+}
+
+void TestCore::resourceDir_findsWebIndexFromEnvironment()
+{
+    const QString dataDir = QStringLiteral(HOLOTEXT_TEST_DATA_DIR);
+    const QString previous = qEnvironmentVariable("HOLOTEXT_DATA_DIR");
+
+    qputenv("HOLOTEXT_DATA_DIR", dataDir.toUtf8());
+    const QString found = holotext::core::resourceDir();
+    qputenv("HOLOTEXT_DATA_DIR", previous.toUtf8());
+
+    QCOMPARE(found, QDir::cleanPath(dataDir));
+    QVERIFY(QFileInfo::exists(found + "/web/index.html"));
+}
+
+QTEST_GUILESS_MAIN(TestCore)
+#include "tst_core.moc"

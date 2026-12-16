@@ -1,0 +1,51 @@
+# holotext — Flatpak manifest.
+# Qt 6 comes from the KDE 6.10 runtime; QtWebEngine comes from the io.qt.qtwebengine BaseApp.
+#
+#   flatpak-builder --user --install --force-clean --install-deps-from=flathub build-dir packaging/flatpak/io.github.esteban_plaza.holotext.yml
+id: io.github.esteban_plaza.holotext
+runtime: org.kde.Platform
+runtime-version: '6.10'
+sdk: org.kde.Sdk
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.10'
+command: holotext
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Remote images referenced by documents.
+  - --share=network
+  # Real paths are needed for live reload, relative images/links and the folder file list.
+  - --filesystem=home:ro
+  - --filesystem=/media:ro
+  - --filesystem=/run/media:ro
+  - --filesystem=/mnt:ro
+  # Chromium's own sandbox cannot nest inside bubblewrap; Flatpak already sandboxes the app.
+  - --env=QTWEBENGINE_DISABLE_SANDBOX=1
+  - --env=QT_QPA_PLATFORM=wayland;xcb
+  # QtWebEngine lives in the BaseApp (/app), while QtCore comes from the runtime (/usr).
+  - --env=QTWEBENGINEPROCESS_PATH=/app/bin/QtWebEngineProcess
+  - --env=QTWEBENGINE_RESOURCES_PATH=/app/resources
+  - --env=QTWEBENGINE_LOCALES_PATH=/app/translations/qtwebengine_locales
+
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+
+modules:
+  - name: holotext
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DHOLOTEXT_BUILD_TESTS=OFF
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - .flatpak-builder
+          - build
+          - build-dir
+          - repo
+          - node_modules

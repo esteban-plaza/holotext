@@ -1,0 +1,37 @@
+name: Renovate
+
+# Self-hosted Renovate: opens pull requests that bump GitHub Actions, the Qt version used for
+# macOS and the bundled browser libraries (and regenerates data/web/vendor for those).
+#
+# Needs a repository secret RENOVATE_TOKEN: a fine-grained personal access token for this repository
+# with Contents, Pull requests, Workflows and Issues set to read & write. (The default GITHUB_TOKEN
+# can't edit workflow files, and pull requests it opens would not trigger CI.)
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays, 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      log-level:
+        description: Renovate log level
+        type: choice
+        options: [info, debug]
+        default: info
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate
+
+jobs:
+  renovate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: renovatebot/github-action@v48
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+          configurationFile: .github/renovate-global.json
+        env:
+          LOG_LEVEL: ${{ inputs.log-level || 'info' }}
+          RENOVATE_REPOSITORIES: ${{ github.repository }}

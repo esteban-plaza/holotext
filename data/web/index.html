@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>holotext</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css">
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="vendor/markdown-it.min.js"></script>
+<script src="vendor/markdown-it-task-lists.min.js"></script>
+<script src="vendor/markdown-it-footnote.min.js"></script>
+<script src="vendor/markdown-it-emoji.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/markdown-it-katex.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/mermaid.min.js"></script>
+<script src="markdown.js"></script>
+</head>
+<body>
+<div class="backdrop"></div>
+<main id="viewport">
+  <section id="welcome" hidden></section>
+  <article id="doc" class="markdown-body" hidden></article>
+</main>
+<div id="progress"></div>
+<div id="lightbox" hidden>
+  <div class="lb-toolbar">
+    <span class="lb-title">Diagram</span>
+    <span class="lb-hint">Scroll to zoom · drag to pan · Esc to close</span>
+    <button class="lb-btn" data-act="reset" title="Reset view">Reset</button>
+    <button class="lb-btn" data-act="close" title="Close">✕</button>
+  </div>
+  <div class="lb-stage"><div class="lb-canvas"></div></div>
+</div>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
