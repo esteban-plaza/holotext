@@ -41,6 +41,7 @@ public:
     Q_INVOKABLE double nextZoom(double current, int direction) const;
     Q_INVOKABLE QString displayDir(const QString& folder) const;
     Q_INVOKABLE QVariantList outlineDepths(const QVariantList& levels) const;
+    Q_INVOKABLE QVariantList flattenTree(QObject* model) const;
     Q_INVOKABLE QString toLocalFile(const QVariant& urlOrPath) const;
     Q_INVOKABLE QUrl fromLocalFile(const QString& path) const;
     Q_INVOKABLE QString withSuffix(const QString& path, const QString& suffix) const;

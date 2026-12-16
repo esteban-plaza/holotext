@@ -5,6 +5,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStandardItem>
+#include <QStandardItemModel>
 #include <QTemporaryDir>
 #include <QUrl>
 
@@ -21,6 +23,8 @@ private slots:
     void displayDir_data();
     void displayDir();
     void listMarkdownFiles_filtersAndSorts();
+    void listMarkdownFiles_includesPdf();
+    void isPdfSuffix_caseInsensitive();
     void outlineParents_nestsByLevel();
     void outlineParents_withoutH1AndEmpty();
     void outlineDepths_nested();
@@ -32,11 +36,21 @@ private slots:
     void routeLink_sameFileWithoutFragmentReopens();
     void routeLink_percentEncodedPathsAreDecoded();
     void routeLink_nonMarkdownFilesGoToDesktop();
+    void routeLink_pdfOpens();
     void routeLink_missingFilesAndFoldersAreErrors();
     void routeLink_webAndMailLinksAreExternal_data();
     void routeLink_webAndMailLinksAreExternal();
     void routeLink_otherSchemesAreIgnored_data();
     void routeLink_otherSchemesAreIgnored();
+
+    void flattenTree_depthFirstWithDepth();
+
+    void navHistory_visitBackForward();
+    void navHistory_sameEntryIgnored();
+    void navHistory_setCurrentStateKept();
+    void navHistory_limitDropsOldest();
+    void navHistory_skipsInvalid();
+    void navHistory_noValidStaysPut();
 
     void resourceDir_findsWebIndexFromEnvironment();
 
@@ -136,6 +150,27 @@ void TestCore::listMarkdownFiles_filtersAndSorts()
     QVERIFY(holotext::core::listMarkdownFiles(root + "/missing").isEmpty());
 }
 
+void TestCore::listMarkdownFiles_includesPdf()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString root = tmp.path();
+    for (const char* name : {"b.md", "a.pdf", "c.txt", "d.png"})
+        writeFile(root + "/" + name);
+
+    const QStringList files = holotext::core::listMarkdownFiles(root);
+    QCOMPARE(files, (QStringList{root + "/a.pdf", root + "/b.md"}));
+}
+
+void TestCore::isPdfSuffix_caseInsensitive()
+{
+    QVERIFY(isPdfSuffix("pdf"));
+    QVERIFY(isPdfSuffix("PDF"));
+    QVERIFY(!isPdfSuffix("md"));
+    QVERIFY(!isPdfSuffix("pdfx"));
+    QVERIFY(!isPdfSuffix(""));
+}
+
 void TestCore::outlineParents_nestsByLevel()
 {
     const QList<int> levels{1, 2, 3, 3, 2, 4, 1, 2};
@@ -227,6 +262,21 @@ void TestCore::routeLink_nonMarkdownFilesGoToDesktop()
     QCOMPARE(holotext::core::routeLink(url, QString()).kind, LinkAction::External);
 }
 
+void TestCore::routeLink_pdfOpens()
+{
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString docs = canonicalRoot(tmp);
+    writeFile(docs + "/x.pdf", "%PDF-1.4");
+
+    QUrl url = QUrl::fromLocalFile(docs + "/x.pdf");
+    url.setFragment(QStringLiteral("page2"));
+    const LinkAction action = holotext::core::routeLink(url, QString());
+    QCOMPARE(action.kind, LinkAction::Open);
+    QCOMPARE(action.path, docs + "/x.pdf");
+    QVERIFY(action.fragment.isEmpty());
+}
+
 void TestCore::routeLink_missingFilesAndFoldersAreErrors()
 {
     QTemporaryDir tmp;
@@ -271,6 +321,120 @@ void TestCore::routeLink_otherSchemesAreIgnored()
 {
     QFETCH(QString, href);
     QCOMPARE(holotext::core::routeLink(QUrl(href), QString()).kind, LinkAction::Ignore);
+}
+
+void TestCore::flattenTree_depthFirstWithDepth()
+{
+    QStandardItemModel model;
+    auto* a = new QStandardItem("A");
+    auto* a2 = new QStandardItem("A2");
+    a->appendRow(new QStandardItem("A1"));
+    a->appendRow(a2);
+    a2->appendRow(new QStandardItem("A2a"));
+    model.appendRow(a);
+    model.appendRow(new QStandardItem("B"));
+
+    const QVariantList rows = flattenTree(&model);
+    QStringList titles;
+    QList<int> depths;
+    for (const QVariant& v : rows) {
+        const QVariantMap row = v.toMap();
+        titles << row.value("display").toString();
+        depths << row.value("depth").toInt();
+    }
+    QCOMPARE(titles, (QStringList{"A", "A1", "A2", "A2a", "B"}));
+    QCOMPARE(depths, (QList<int>{0, 1, 1, 2, 0}));
+
+    QVERIFY(flattenTree(nullptr).isEmpty());
+}
+
+void TestCore::navHistory_visitBackForward()
+{
+    NavHistory h;
+    h.visit({"a", {}});
+    h.visit({"b", {}});
+    h.visit({"c", {}});
+    auto back1 = h.back();
+    QVERIFY(back1.has_value());
+    QCOMPARE(back1->path, QStringLiteral("b"));
+    auto back2 = h.back();
+    QVERIFY(back2.has_value());
+    QCOMPARE(back2->path, QStringLiteral("a"));
+    QVERIFY(!h.canBack());
+    auto fwd = h.forward();
+    QVERIFY(fwd.has_value());
+    QCOMPARE(fwd->path, QStringLiteral("b"));
+
+    h.visit({"d", {}});
+    QVERIFY(!h.canForward());
+    QCOMPARE(h.size(), 3);
+    QCOMPARE(h.index(), 2);
+    QCOMPARE(h.current()->path, QStringLiteral("d"));
+    QCOMPARE(h.peekBack()->path, QStringLiteral("b"));
+}
+
+void TestCore::navHistory_sameEntryIgnored()
+{
+    NavHistory h;
+    h.visit({"a", {}});
+    h.visit({"a", {}});
+    QCOMPARE(h.size(), 1);
+    h.visit({"a", QVariantMap{{"y", 1}}});
+    QCOMPARE(h.size(), 2);
+}
+
+void TestCore::navHistory_setCurrentStateKept()
+{
+    NavHistory h;
+    h.visit({"a", {}});
+    h.setCurrentState(QVariantMap{{"y", 10}});
+    h.visit({"b", {}});
+    auto back = h.back();
+    QVERIFY(back.has_value());
+    QCOMPARE(back->state.value("y").toInt(), 10);
+}
+
+void TestCore::navHistory_limitDropsOldest()
+{
+    NavHistory h(3);
+    h.visit({"a", {}});
+    h.visit({"b", {}});
+    h.visit({"c", {}});
+    h.visit({"d", {}});
+    QCOMPARE(h.size(), 3);
+    QCOMPARE(h.back()->path, QStringLiteral("c"));
+    QCOMPARE(h.back()->path, QStringLiteral("b"));
+    QVERIFY(!h.canBack());
+}
+
+void TestCore::navHistory_skipsInvalid()
+{
+    NavHistory h;
+    h.visit({"a", {}});
+    h.visit({"b", {}});
+    h.visit({"c", {}});
+    const auto notB = [](const NavHistory::Entry& e) { return e.path != QStringLiteral("b"); };
+    QStringList skipped;
+    auto back = h.back(notB, &skipped);
+    QVERIFY(back.has_value());
+    QCOMPARE(back->path, QStringLiteral("a"));
+    QCOMPARE(skipped, QStringList{"b"});
+    QCOMPARE(h.size(), 2);
+
+    auto fwd = h.forward(notB);
+    QVERIFY(fwd.has_value());
+    QCOMPARE(fwd->path, QStringLiteral("c"));
+}
+
+void TestCore::navHistory_noValidStaysPut()
+{
+    NavHistory h;
+    h.visit({"a", {}});
+    h.visit({"b", {}});
+    const auto notA = [](const NavHistory::Entry& e) { return e.path != QStringLiteral("a"); };
+    QVERIFY(!h.back(notA).has_value());
+    QCOMPARE(h.current()->path, QStringLiteral("b"));
+    QVERIFY(!h.canBack());
 }
 
 void TestCore::resourceDir_findsWebIndexFromEnvironment()

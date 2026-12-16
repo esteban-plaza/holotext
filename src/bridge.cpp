@@ -52,3 +52,13 @@ void Bridge::openSample()
 {
     emit sampleRequested();
 }
+
+void Bridge::viewStateChanged(const QString& json)
+{
+    emit viewState(QJsonDocument::fromJson(json.toUtf8()).object().toVariantMap());
+}
+
+void Bridge::anchorJump(const QString& id)
+{
+    emit anchorRequested(id);
+}

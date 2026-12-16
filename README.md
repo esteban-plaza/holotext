@@ -19,6 +19,8 @@ The name comes from Star Wars holocrons: little cubes that hold knowledge and li
 - **Code blocks** with syntax highlighting and a copy button.
 - **Math** with KaTeX: `$inline$` and `$$display$$`.
 - **Live reload**: saving the file updates the view and keeps your scroll position.
+- **PDFs**: opens `.pdf` files too (read only), with their outline, search, zoom and live reload.
+- **Back and forward** like a browser (<kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd>, <kbd>⌘</kbd>+<kbd>[</kbd> / <kbd>]</kbd> on macOS, or the mouse's side buttons), back to where you were in each document. Long pages get a **back to top** button.
 - **Navigation**: an optional outline sidebar (<kbd>Ctrl</kbd>+<kbd>B</kbd>) that follows your scroll position, the other Markdown files in the same folder, and links to other `.md` files that open inside the viewer.
 - **Dark and light themes**, find in page, zoom, PDF export, drag and drop, recent files.
 - **Native look on macOS**: translucent window chrome over the system material (Liquid Glass on macOS 26).

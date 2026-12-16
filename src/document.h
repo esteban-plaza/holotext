@@ -5,11 +5,12 @@
 #include <QSettings>
 #include <QStringList>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
-// The open Markdown document: file watching, recents and the folder listing.
+// The open document (Markdown or PDF): file watching, recents and the folder listing.
 class Document : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -18,6 +19,8 @@ class Document : public QObject {
     Q_PROPERTY(QString dirLabel READ dirLabel NOTIFY changed)
     Q_PROPERTY(QString folderName READ folderName NOTIFY changed)
     Q_PROPERTY(bool hasDocument READ hasDocument NOTIFY changed)
+    Q_PROPERTY(QString kind READ kind NOTIFY changed)
+    Q_PROPERTY(QUrl fileUrl READ fileUrl NOTIFY changed)
     Q_PROPERTY(QVariantList files READ files NOTIFY changed)
     Q_PROPERTY(QStringList recents READ recents NOTIFY recentsChanged)
     Q_PROPERTY(QString showcasePath READ showcasePath CONSTANT)
@@ -30,6 +33,10 @@ public:
     QString dirLabel() const;
     QString folderName() const;
     bool hasDocument() const { return !m_path.isEmpty(); }
+    // "pdf" when the open file has a PDF suffix, "markdown" for any other open file, "" when none.
+    QString kind() const;
+    // QUrl::fromLocalFile(m_path), empty when none.
+    QUrl fileUrl() const;
     QVariantList files() const { return m_files; }
     QStringList recents() const;
     QString showcasePath() const;
@@ -44,6 +51,7 @@ signals:
     void changed();
     void recentsChanged();
     void loaded(QString text, QString baseUrl, bool keepScroll, QString fragment);
+    void pdfLoaded(bool keepPosition);
     void error(QString message);
     void reloaded();
     void closed();

@@ -18,8 +18,22 @@ const QStringList& markdownSuffixes()
 
 const QStringList& listedSuffixes()
 {
-    static const QStringList suffixes{"md", "markdown", "mdown", "mkd", "mkdn", "mdx"};
+    static const QStringList suffixes{"md", "markdown", "mdown", "mkd", "mkdn", "mdx", "pdf"};
     return suffixes;
+}
+
+void flattenInto(const QAbstractItemModel* model, const QHash<int, QByteArray>& roles, const QModelIndex& parent,
+                 int depth, QVariantList& out)
+{
+    for (int row = 0; row < model->rowCount(parent); ++row) {
+        const QModelIndex index = model->index(row, 0, parent);
+        QVariantMap entry;
+        for (auto it = roles.cbegin(); it != roles.cend(); ++it)
+            entry.insert(QString::fromUtf8(it.value()), model->data(index, it.key()));
+        entry.insert(QStringLiteral("depth"), depth);
+        out << entry;
+        flattenInto(model, roles, index, depth + 1, out);
+    }
 }
 
 bool isExternalScheme(const QString& scheme)
@@ -65,6 +79,11 @@ bool isListedSuffix(const QString& suffix)
     return listedSuffixes().contains(suffix, Qt::CaseInsensitive);
 }
 
+bool isPdfSuffix(const QString& suffix)
+{
+    return suffix.compare(QLatin1String("pdf"), Qt::CaseInsensitive) == 0;
+}
+
 QStringList pushRecent(const QStringList& recents, const QString& path, int limit)
 {
     QStringList out{path};
@@ -102,6 +121,107 @@ QStringList listMarkdownFiles(const QString& folder)
     for (const QFileInfo& fi : std::as_const(entries))
         paths << fi.absoluteFilePath();
     return paths;
+}
+
+QVariantList flattenTree(const QAbstractItemModel* model)
+{
+    QVariantList out;
+    if (model)
+        flattenInto(model, model->roleNames(), QModelIndex(), 0, out);
+    return out;
+}
+
+NavHistory::NavHistory(int limit) : m_limit(limit) {}
+
+void NavHistory::visit(const Entry& e)
+{
+    if (m_index >= 0) {
+        const Entry& cur = m_entries[m_index];
+        if (cur.path == e.path && cur.state == e.state)
+            return;
+    }
+    // Drop forward entries, then append.
+    m_entries.resize(m_index + 1);
+    m_entries.append(e);
+    m_index = m_entries.size() - 1;
+    while (m_entries.size() > m_limit) {
+        m_entries.removeFirst();
+        --m_index;
+    }
+}
+
+void NavHistory::setCurrentState(const QVariantMap& state)
+{
+    if (m_index >= 0)
+        m_entries[m_index].state = state;
+}
+
+bool NavHistory::canBack() const
+{
+    return m_index > 0;
+}
+
+bool NavHistory::canForward() const
+{
+    return m_index + 1 < m_entries.size();
+}
+
+std::optional<NavHistory::Entry> NavHistory::back(const std::function<bool(const Entry&)>& isValid,
+                                                  QStringList* skipped)
+{
+    // Removing an entry before m_index shifts m_index down; candidates above i are untouched.
+    for (int i = m_index - 1; i >= 0; --i) {
+        if (!isValid || isValid(m_entries[i])) {
+            m_index = i;
+            return m_entries[i];
+        }
+        if (skipped)
+            *skipped << m_entries[i].path;
+        m_entries.removeAt(i);
+        --m_index;
+    }
+    return std::nullopt;
+}
+
+std::optional<NavHistory::Entry> NavHistory::forward(const std::function<bool(const Entry&)>& isValid,
+                                                     QStringList* skipped)
+{
+    // Removing entries after m_index leaves m_index alone; the next candidate slides into i.
+    for (int i = m_index + 1; i < m_entries.size();) {
+        if (!isValid || isValid(m_entries[i])) {
+            m_index = i;
+            return m_entries[i];
+        }
+        if (skipped)
+            *skipped << m_entries[i].path;
+        m_entries.removeAt(i);
+    }
+    return std::nullopt;
+}
+
+const NavHistory::Entry* NavHistory::current() const
+{
+    return m_index >= 0 ? &m_entries[m_index] : nullptr;
+}
+
+const NavHistory::Entry* NavHistory::peekBack() const
+{
+    return m_index > 0 ? &m_entries[m_index - 1] : nullptr;
+}
+
+const NavHistory::Entry* NavHistory::peekForward() const
+{
+    return m_index + 1 < m_entries.size() ? &m_entries[m_index + 1] : nullptr;
+}
+
+int NavHistory::size() const
+{
+    return m_entries.size();
+}
+
+int NavHistory::index() const
+{
+    return m_index;
 }
 
 QList<int> outlineParents(const QList<int>& levels)
@@ -145,6 +265,12 @@ LinkAction routeLink(const QUrl& url, const QString& currentPath)
                 action.path = canonical;
                 action.fragment = fragment;
             }
+            return action;
+        }
+        if (fi.isFile() && isPdfSuffix(fi.suffix())) {
+            LinkAction action;
+            action.kind = LinkAction::Open;
+            action.path = fi.canonicalFilePath();
             return action;
         }
         if (!fi.exists()) {

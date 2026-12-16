@@ -9,7 +9,7 @@ if(APPLE)
     enable_language(OBJCXX)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 WebEngineQuick WebChannel Svg)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 WebEngineQuick WebChannel Svg PdfQuick)
 qt_standard_project_setup(REQUIRES 6.8)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -27,6 +27,7 @@ target_compile_definitions(holotext_core PRIVATE HOLOTEXT_SOURCE_DATA_DIR="${CMA
 qt_add_executable(holotext MACOSX_BUNDLE
     src/main.cpp
     src/fileopenfilter.h
+    src/navbuttonfilter.h
 )
 target_compile_definitions(holotext PRIVATE
     HOLOTEXT_VERSION="${PROJECT_VERSION}"
@@ -58,17 +59,19 @@ qt_add_qml_module(holotext
         qml/TopBar.qml
         qml/Sidebar.qml
         qml/FindBar.qml
+        qml/PdfPane.qml
         ${HOLOTEXT_FLUENT_QML}
     SOURCES
         src/coreobject.h src/coreobject.cpp
         src/document.h src/document.cpp
+        src/history.h src/history.cpp
         src/bridge.h src/bridge.cpp
 )
 
 target_link_libraries(holotext PRIVATE
     holotext_core
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
-    Qt6::WebEngineQuick Qt6::WebChannel Qt6::Svg
+    Qt6::WebEngineQuick Qt6::WebChannel Qt6::Svg Qt6::PdfQuick
 )
 
 if(HOLOTEXT_FLUENT_PREVIEW AND NOT WIN32)
@@ -132,7 +135,7 @@ if(HOLOTEXT_BUILD_TESTS)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     enable_testing()
     qt_add_executable(tst_core tests/tst_core.cpp)
-    target_link_libraries(tst_core PRIVATE holotext_core Qt6::Test)
+    target_link_libraries(tst_core PRIVATE holotext_core Qt6::Test Qt6::Gui)
     # qt_add_executable makes GUI-subsystem binaries on Windows; tests need a console for their output.
     set_target_properties(tst_core PROPERTIES WIN32_EXECUTABLE FALSE)
     target_compile_definitions(tst_core PRIVATE HOLOTEXT_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/data")

@@ -117,6 +117,11 @@ QVariantList CoreObject::outlineDepths(const QVariantList& levels) const
     return out;
 }
 
+QVariantList CoreObject::flattenTree(QObject* model) const
+{
+    return holotext::core::flattenTree(qobject_cast<QAbstractItemModel*>(model));
+}
+
 QString CoreObject::toLocalFile(const QVariant& urlOrPath) const
 {
     if (urlOrPath.typeId() == QMetaType::QUrl)

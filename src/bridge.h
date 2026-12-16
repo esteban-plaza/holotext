@@ -23,6 +23,8 @@ signals:
     void openRequested();
     void pathRequested(QString path);
     void sampleRequested();
+    void viewState(QVariantMap state);
+    void anchorRequested(QString id);
 
 public slots:
     void pageReady();
@@ -34,4 +36,6 @@ public slots:
     void requestOpen();
     void openPath(const QString& path);
     void openSample();
+    void viewStateChanged(const QString& json);
+    void anchorJump(const QString& id);
 };

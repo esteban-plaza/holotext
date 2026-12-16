@@ -16,6 +16,7 @@
 
   const ICONS = {
     doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 15.5h1.2a1.3 1.3 0 0 0 0-2.6H8.5v4.1M13 12.9v4.1h1a2 2 0 0 0 0-4.1z"/></svg>',
     logo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17V7l4 5 4-5v10"/><path d="M17 7v10M14 14l3 3 3-3"/></svg>',
   };
 
@@ -122,16 +123,37 @@
     document.fonts.load('400 14px "JetBrains Mono"'),
   ]).catch(() => {}).then(() => document.fonts.ready);
 
+  // Rendered diagrams by theme + source. Live reload re-renders the whole page on every save; re-running
+  // mermaid.render for unchanged diagrams costs time and memory that the renderer process never gives back.
+  const svgCache = new Map();
+  const SVG_CACHE_LIMIT = 64;
+  function cacheSvg(key, value) {
+    svgCache.delete(key);
+    svgCache.set(key, value);
+    if (svgCache.size > SVG_CACHE_LIMIT) svgCache.delete(svgCache.keys().next().value);
+  }
+
   async function renderMermaid(gen) {
     await fontsReady;
     if (gen !== generation) return;
-    configureMermaid();
+    let configured = false;
     for (const body of docEl.querySelectorAll(".mermaid-body")) {
       if (gen !== generation) return;
       const src = body.dataset.src;
+      const key = theme + "\n" + src;
+      const hit = svgCache.get(key);
+      if (hit) {
+        cacheSvg(key, hit);
+        body.innerHTML = hit.svg;
+        hit.bindFunctions && hit.bindFunctions(body);
+        body.classList.remove("loading");
+        continue;
+      }
+      if (!configured) { configureMermaid(); configured = true; }
       try {
         const { svg, bindFunctions } = await mermaid.render(`mmd-${++mermaidSeq}`, src);
         if (gen !== generation) return;
+        cacheSvg(key, { svg, bindFunctions });
         body.innerHTML = svg;
         bindFunctions && bindFunctions(body);
       } catch (err) {
@@ -143,6 +165,8 @@
       }
       body.classList.remove("loading");
     }
+    // mermaid can leave its temporary render containers in <body>.
+    document.querySelectorAll(`body > [id^="dmmd-"]`).forEach((n) => n.remove());
   }
 
   /* ───────────── Lightbox (pan/zoom) ───────────── */
@@ -235,7 +259,8 @@
     const raw = a.getAttribute("href");
     if (raw.startsWith("#")) {
       e.preventDefault();
-      scrollToHeading(decodeURIComponent(raw.slice(1)));
+      if (bridge) bridge.anchorJump(decodeURIComponent(raw.slice(1)));
+      else scrollToHeading(decodeURIComponent(raw.slice(1)));
       return;
     }
     e.preventDefault();
@@ -249,10 +274,71 @@
     el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
   }
 
+  /* Reading position: the Qt side keeps back/forward history and needs to know where the reader is. */
+  const topEl = $("#to-top");
+  let viewTimer = 0;
+  let topTimer = 0;
+  const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const absTop = (el) => el.getBoundingClientRect().top + window.scrollY;
+
+  function viewState() {
+    const y = Math.round(window.scrollY);
+    let anchor = "", offset = 0;
+    if (!docEl.hidden) {
+      for (const hd of headings) {
+        const el = document.getElementById(hd.id);
+        if (!el) continue;
+        const top = absTop(el);
+        if (top <= window.scrollY + 80) { anchor = hd.id; offset = Math.round(window.scrollY - top); }
+      }
+    }
+    return { anchor, offset, y };
+  }
+
+  function reportView() {
+    if (bridge && !docEl.hidden) bridge.viewStateChanged(JSON.stringify(viewState()));
+  }
+
+  function restoreView(state) {
+    const el = state && state.anchor && document.getElementById(state.anchor);
+    if (el) window.scrollTo({ top: absTop(el) + (state.offset || 0), behavior: "instant" });
+    else window.scrollTo({ top: (state && state.y) || 0, behavior: "instant" });
+    onScroll();
+    reportView();
+  }
+
+  /* Back to top: only on long pages, after scrolling, and it moves focus to the start without a history entry. */
+  function shouldShowTop(scrollY, clientH, scrollH, docHidden) {
+    return !docHidden && scrollH > 4 * clientH && scrollY > 1.5 * clientH;
+  }
+
+  function updateTop() {
+    const h = document.documentElement;
+    const want = shouldShowTop(window.scrollY, h.clientHeight, h.scrollHeight, docEl.hidden);
+    clearTimeout(topTimer);
+    if (want) {
+      if (topEl.hidden) { topEl.hidden = false; void topEl.offsetWidth; }
+      topEl.classList.add("show");
+    } else if (!topEl.hidden) {
+      topEl.classList.remove("show");
+      if (reduceMotion()) topEl.hidden = true;
+      else topTimer = setTimeout(() => { topEl.hidden = true; }, 160);
+    }
+  }
+
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: reduceMotion() ? "instant" : "smooth" });
+    docEl.setAttribute("tabindex", "-1");
+    docEl.focus({ preventScroll: true });
+  }
+  topEl.addEventListener("click", scrollToTop);
+
   function onScroll() {
     const h = document.documentElement;
     const max = h.scrollHeight - h.clientHeight;
     progressEl.style.width = docEl.hidden || max <= 0 ? "0" : `${(h.scrollTop / max) * 100}%`;
+    updateTop();
+    if (!docEl.hidden) { clearTimeout(viewTimer); viewTimer = setTimeout(reportView, 150); }
     if (docEl.hidden || !headings.length) return;
     let current = headings[0].id;
     for (const hd of headings) {
@@ -289,8 +375,19 @@
     base.href = href;
   }
 
+  // Each render replaces the whole document, and live reload renders on every save. Blink frees the old DOM
+  // only on a full collection, which it postpones while memory is plentiful: a file saved a few hundred times
+  // grew the renderer by gigabytes. The app enables gc() (--js-flags=--expose-gc) so the page can collect
+  // once things are quiet; a burst of saves costs one collection.
+  let collectTimer = 0;
+  function scheduleCollect() {
+    if (typeof window.gc !== "function") return;
+    clearTimeout(collectTimer);
+    collectTimer = setTimeout(() => window.gc(), 1000);
+  }
+
   const api = {
-    render(source, baseHref, keepScroll) {
+    render(source, baseHref, keepScroll, restore) {
       const gen = ++generation;
       const y = keepScroll ? window.scrollY : 0;
       setBase(baseHref);
@@ -302,7 +399,8 @@
       docEl.innerHTML = html;
       headings = heads;
       activeId = null;
-      window.scrollTo({ top: y, behavior: "instant" });
+      if (restore && !keepScroll) restoreView(restore);
+      else window.scrollTo({ top: y, behavior: "instant" });
       if (bridge) {
         bridge.outlineReady(JSON.stringify(headings));
         bridge.statsReady(JSON.stringify(stats));
@@ -310,7 +408,10 @@
       renderMermaid(gen).then(() => {
         if (gen !== generation) return;
         if (keepScroll) window.scrollTo({ top: y, behavior: "instant" });
+        else if (restore) restoreView(restore);
         onScroll();
+        reportView();
+        scheduleCollect();
       });
       onScroll();
     },
@@ -322,18 +423,19 @@
       const items = (recents || []).map((p) => {
         const name = p.split("/").pop();
         const dir = p.slice(0, p.length - name.length - 1).replace(/^\/(home|Users)\/[^/]+/, "~");
-        return `<div class="recent-item" data-path="${escapeHtml(p)}"><div class="ri-icon">${ICONS.doc}</div>
+        const icon = /\.pdf$/i.test(p) ? ICONS.pdf : ICONS.doc;
+        return `<div class="recent-item" data-path="${escapeHtml(p)}"><div class="ri-icon">${icon}</div>
           <div class="ri-text"><div class="ri-name">${escapeHtml(name)}</div><div class="ri-path">${escapeHtml(dir)}</div></div></div>`;
       }).join("");
       welcomeEl.innerHTML = `
         <div class="hero-logo">${ICONS.logo}</div>
         <h1 class="hero-title">Markdown, beautifully.</h1>
-        <p class="hero-sub">Open a document to read it with live reload, syntax highlighting, math and Mermaid diagrams.</p>
+        <p class="hero-sub">Open a document to read it with live reload, syntax highlighting, math and Mermaid diagrams — or open a PDF.</p>
         <div class="hero-actions">
           <button class="btn primary" data-act="open">Open a file…</button>
           <button class="btn" data-act="sample">View the showcase</button>
         </div>
-        <div class="dropzone">Drop a <b>.md</b> file anywhere in this window</div>
+        <div class="dropzone">Drop a <b>.md</b> or <b>.pdf</b> file anywhere in this window</div>
         ${items ? `<div class="recent"><h3>Recent</h3><div class="recent-list">${items}</div></div>` : ""}
         <div class="shortcuts">
           <span><kbd>${mod}</kbd> <kbd>O</kbd> Open</span>
@@ -344,6 +446,7 @@
         </div>`;
       welcomeEl.hidden = false;
       onScroll();
+      updateTop();
     },
 
     setTheme(name, rerender) {
@@ -357,6 +460,9 @@
     },
 
     scrollToHeading,
+    viewState,
+    restoreView,
+    scrollToTop,
     toast,
 
     // Forces a fresh compositor frame. Some Wayland compositors drop the web view's last frame when

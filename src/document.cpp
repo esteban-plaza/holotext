@@ -43,6 +43,18 @@ QString Document::folderName() const
     return name.isEmpty() ? QStringLiteral("/") : name;
 }
 
+QString Document::kind() const
+{
+    if (m_path.isEmpty())
+        return QString();
+    return core::isPdfSuffix(QFileInfo(m_path).suffix()) ? QStringLiteral("pdf") : QStringLiteral("markdown");
+}
+
+QUrl Document::fileUrl() const
+{
+    return m_path.isEmpty() ? QUrl() : QUrl::fromLocalFile(m_path);
+}
+
 QStringList Document::recents() const
 {
     QStringList out;
@@ -89,6 +101,11 @@ bool Document::open(const QString& pathOrUrl, const QString& fragment)
     rebuildFiles();
     emit changed();
 
+    if (core::isPdfSuffix(fi.suffix())) {
+        emit pdfLoaded(false);
+        return true;
+    }
+
     QString text;
     if (!readCurrent(text))
         return false;
@@ -101,6 +118,10 @@ void Document::reload(bool keepScroll)
 {
     if (m_path.isEmpty())
         return;
+    if (core::isPdfSuffix(QFileInfo(m_path).suffix())) {
+        emit pdfLoaded(keepScroll);
+        return;
+    }
     QString text;
     if (!readCurrent(text))
         return;

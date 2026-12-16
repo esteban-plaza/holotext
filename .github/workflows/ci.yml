@@ -112,7 +112,7 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
-          modules: qtwebengine qtwebchannel qtpositioning
+          modules: qtwebengine qtwebchannel qtpositioning qtpdf
           cache: true
       - name: Build
         run: |
@@ -173,7 +173,7 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-          modules: qtwebengine qtwebchannel qtpositioning
+          modules: qtwebengine qtwebchannel qtpositioning qtpdf
           cache: true
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Build

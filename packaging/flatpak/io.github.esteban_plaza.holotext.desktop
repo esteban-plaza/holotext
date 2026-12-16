@@ -8,5 +8,5 @@ Icon=io.github.esteban_plaza.holotext
 Terminal=false
 Categories=Office;Viewer;Utility;Qt;
 Keywords=markdown;md;mermaid;diagram;readme;viewer;
-MimeType=text/markdown;text/x-markdown;
+MimeType=text/markdown;text/x-markdown;application/pdf;
 StartupWMClass=io.github.esteban_plaza.holotext

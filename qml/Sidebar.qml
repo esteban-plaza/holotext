@@ -17,6 +17,13 @@ Rectangle {
     property int tab: 0
     // macOS traffic lights
     property real topInset: 0
+    property var tiles: null   // optional [{value, label}] replacing the default stats tiles (used for PDFs)
+    property string emptyOutlineText: "Headings of the open document\nwill appear here."
+    readonly property var statTiles: tiles ? tiles : [
+        { value: stats.words, label: "Words" },
+        { value: stats.minutes, label: "Min read" },
+        { value: stats.diagrams, label: "Diagrams" }
+    ]
 
     signal headingClicked(string id)
     signal fileClicked(string path)
@@ -232,7 +239,7 @@ Rectangle {
                         Layout.fillWidth: true
                         visible: root.outline.length === 0
                         topPadding: 18
-                        text: "Headings of the open document\nwill appear here."
+                        text: root.emptyOutlineText
                         color: Theme.muted
                         font.pixelSize: 12
                         horizontalAlignment: Text.AlignHCenter
@@ -338,58 +345,28 @@ Rectangle {
                         Layout.fillWidth: true
                         spacing: 8
 
-                        Column {
-                            Layout.fillWidth: true
-                            Label {
-                                width: parent.width
-                                text: root.fmt(root.stats.words)
-                                color: Theme.textStrong
-                                font.pixelSize: 15
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-                            Label {
-                                text: "WORDS"
-                                color: Theme.muted
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                                font.letterSpacing: 0.8
-                            }
-                        }
-                        Column {
-                            Layout.fillWidth: true
-                            Label {
-                                width: parent.width
-                                text: root.fmt(root.stats.minutes)
-                                color: Theme.textStrong
-                                font.pixelSize: 15
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-                            Label {
-                                text: "MIN READ"
-                                color: Theme.muted
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                                font.letterSpacing: 0.8
-                            }
-                        }
-                        Column {
-                            Layout.fillWidth: true
-                            Label {
-                                width: parent.width
-                                text: root.fmt(root.stats.diagrams)
-                                color: Theme.textStrong
-                                font.pixelSize: 15
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-                            Label {
-                                text: "DIAGRAMS"
-                                color: Theme.muted
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                                font.letterSpacing: 0.8
+                        Repeater {
+                            model: root.statTiles
+                            delegate: Column {
+                                id: tile
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Label {
+                                    width: parent.width
+                                    text: root.fmt(tile.modelData.value)
+                                    color: Theme.textStrong
+                                    font.pixelSize: 15
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+                                Label {
+                                    text: tile.modelData.label
+                                    color: Theme.muted
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.8
+                                    font.capitalization: Font.AllUppercase
+                                }
                             }
                         }
                     }

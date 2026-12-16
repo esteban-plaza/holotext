@@ -24,6 +24,19 @@ ApplicationWindow {
     property bool pageReady: false
     property var pending: null
     property string pdfRestoreTheme: ""
+    readonly property bool pdfMode: doc.kind === "pdf"
+    property var pendingRestore: null
+
+    History {
+        id: history
+    }
+
+    Connections {
+        target: history
+        function onSkipped(name) {
+            win.toast("“" + name + "” is no longer available");
+        }
+    }
 
     // Same object as `settings`, reachable where the id is shadowed (WebEngineView.settings).
     readonly property var prefs: settings
@@ -63,6 +76,8 @@ ApplicationWindow {
         Core.setWindowDark(win, Theme.dark);
         if (startTheme)
             settings.theme = startTheme;
+        if (!startFile)
+            history.visit("", {});
         if (startFile)
             openPath(startFile);
     }
@@ -115,15 +130,66 @@ ApplicationWindow {
             };
             return;
         }
-        doc.open(s, "");
+        navigate(s, "");
+    }
+
+    function navigate(path, fragment) {
+        const local = Core.toLocalFile(path);
+        if (doc.hasDocument && local === doc.path && !fragment)
+            return; // already showing it
+        pendingRestore = null;
+        if (doc.open(path, fragment))
+            history.visit(doc.path, fragment ? { anchor: fragment, offset: 0 } : {});
+    }
+
+    function anchorJump(id) { // in-page link: a history entry on the same document
+        history.visit(doc.path, { anchor: id, offset: 0 });
+        js("holotext.scrollToHeading(" + str(id) + ")");
+    }
+
+    function goHome() {
+        if (!doc.hasDocument)
+            return;
+        doc.close();
+        history.visit("", {});
+    }
+
+    function goBack() {
+        showEntry(history.back());
+    }
+
+    function goForward() {
+        showEntry(history.forward());
+    }
+
+    function showEntry(e) {
+        if (!e || e.path === undefined)
+            return;
+        if (e.path === "") {
+            doc.close();
+            return;
+        }
+        if (e.path === doc.path) {
+            restoreInPlace(e.state);
+            return;
+        }
+        pendingRestore = e.state || null;
+        doc.open(e.path, "");
+    }
+
+    function restoreInPlace(state) {
+        if (pdfMode)
+            pdfPane.restoreView(state || {});
+        else
+            js("holotext.restoreView(" + str(state || {}) + ")");
     }
 
     function handleLink(href) {
         const a = doc.route(href);
         if (a.kind === "scroll")
-            js("holotext.scrollToHeading(" + str(a.fragment) + ")");
+            anchorJump(a.fragment);
         else if (a.kind === "open")
-            doc.open(a.path, a.fragment);
+            navigate(a.path, a.fragment);
         else if (a.kind === "error")
             toast(a.message);
         else if (a.kind === "external")
@@ -131,7 +197,10 @@ ApplicationWindow {
     }
 
     function zoom(direction) {
-        settings.zoom = Core.nextZoom(web.zoomFactor, direction);
+        if (pdfMode)
+            pdfPane.zoomStep(direction);
+        else
+            settings.zoom = Core.nextZoom(web.zoomFactor, direction);
     }
 
     function toggleTheme() {
@@ -143,15 +212,13 @@ ApplicationWindow {
         settings.sidebarOpen = !settings.sidebarOpen;
     }
 
-    function closeDocument() {
-        doc.close();
-    }
-
     function openFind() {
         findBar.openBar();
     }
 
     function exportPdf() {
+        if (pdfMode)
+            return;
         if (!doc.hasDocument) {
             toast("Open a document first");
             return;
@@ -207,8 +274,18 @@ ApplicationWindow {
             folderName: doc.folderName
             live: doc.hasDocument
 
-            onHeadingClicked: id => win.js("holotext.scrollToHeading(" + win.str(id) + ")")
+            tiles: win.pdfMode ? [{ value: pdfPane.pageCount, label: "Pages" }, { value: pdfPane.currentPage + 1, label: "Page" }] : null
+            emptyOutlineText: win.pdfMode ? "This PDF has no outline." : "Headings of the open document\nwill appear here."
+
+            onHeadingClicked: id => win.pdfMode ? pdfPane.goToOutline(id) : win.js("holotext.scrollToHeading(" + win.str(id) + ")")
             onFileClicked: p => win.openPath(p)
+        }
+
+        Binding {
+            target: sidebar
+            property: "activeId"
+            value: pdfPane.activeOutlineId
+            when: win.pdfMode
         }
 
         ColumnLayout {
@@ -222,13 +299,20 @@ ApplicationWindow {
                 Layout.preferredHeight: implicitHeight
 
                 title: doc.hasDocument ? doc.fileName : "Welcome"
-                subtitle: doc.hasDocument ? doc.dirLabel : "Open a Markdown file to get started"
-                zoomPercent: Math.round(web.zoomFactor * 100)
+                subtitle: doc.hasDocument ? doc.dirLabel : "Open a Markdown or PDF file to get started"
+                zoomPercent: win.pdfMode ? Math.round(pdfPane.zoom * 100) : Math.round(web.zoomFactor * 100)
                 sidebarOpen: settings.sidebarOpen
                 leadingInset: 0
+                canBack: history.canBack
+                canForward: history.canForward
+                backTip: history.backLabel ? "Back to " + history.backLabel : ""
+                forwardTip: history.forwardLabel ? "Forward to " + history.forwardLabel : ""
+                canExport: !win.pdfMode
 
                 onToggleSidebar: win.toggleSidebar()
-                onHome: win.closeDocument()
+                onGoBack: win.goBack()
+                onGoForward: win.goForward()
+                onHome: win.goHome()
                 onFind: win.openFind()
                 onZoomOut: win.zoom(-1)
                 onZoomReset: win.zoom(0)
@@ -246,6 +330,7 @@ ApplicationWindow {
                 WebEngineView {
                     id: web
                     anchors.fill: parent
+                    visible: !win.pdfMode
 
                     url: Core.webIndexUrl
                     zoomFactor: win.prefs.zoom
@@ -285,6 +370,25 @@ ApplicationWindow {
                     }
                 }
 
+                PdfPane {
+                    id: pdfPane
+                    anchors.fill: parent
+                    visible: win.pdfMode
+                    onViewChanged: if (win.pdfMode) history.setCurrentState(viewState())
+                    onOutlineChanged: if (win.pdfMode) sidebar.outline = outline
+                    onSearchResults: text => findBar.countText = text
+                    onFailed: message => win.toast(message)
+                }
+
+                DropArea {
+                    anchors.fill: parent
+                    enabled: win.pdfMode
+                    onDropped: drop => {
+                        if (drop.hasUrls)
+                            win.openPath(drop.urls[0].toString());
+                    }
+                }
+
                 FindBar {
                     id: findBar
                     anchors.top: parent.top
@@ -292,8 +396,8 @@ ApplicationWindow {
                     anchors.topMargin: 14
                     anchors.rightMargin: 24
 
-                    onSearch: (text, backward) => web.findText(text, backward ? WebEngineView.FindBackward : 0)
-                    onClosed: web.findText("")
+                    onSearch: (text, backward) => win.pdfMode ? pdfPane.find(text, backward) : web.findText(text, backward ? WebEngineView.FindBackward : 0)
+                    onClosed: win.pdfMode ? pdfPane.find("", false) : web.findText("")
                 }
             }
         }
@@ -310,7 +414,7 @@ ApplicationWindow {
             if (win.pending) {
                 const p = win.pending;
                 win.pending = null;
-                doc.open(p.path, p.fragment);
+                win.navigate(p.path, p.fragment);
             } else if (doc.hasDocument) {
                 doc.reload(false);
             } else {
@@ -350,6 +454,15 @@ ApplicationWindow {
         function onSampleRequested() {
             win.openPath(doc.showcasePath);
         }
+
+        function onViewState(s) {
+            if (!win.pdfMode && doc.hasDocument)
+                history.setCurrentState(s);
+        }
+
+        function onAnchorRequested(id) {
+            win.anchorJump(id);
+        }
     }
 
     // ── Document signals ──
@@ -358,13 +471,24 @@ ApplicationWindow {
         target: doc
 
         function onLoaded(text, baseUrl, keepScroll, fragment) {
-            win.js("holotext.render(" + win.str(text) + ", " + win.str(baseUrl) + ", " + win.str(keepScroll) + ")");
-            if (!keepScroll)
+            win.js("holotext.render(" + win.str(text) + ", " + win.str(baseUrl) + ", " + win.str(keepScroll) + ", " + win.str(keepScroll ? null : win.pendingRestore) + ")");
+            if (!keepScroll) {
+                win.pendingRestore = null;
+                pdfPane.unload();
                 sidebar.liveText = "Live · watching for changes";
+            }
             if (fragment) {
                 scrollTimer.fragment = fragment;
                 scrollTimer.restart();
             }
+        }
+
+        function onPdfLoaded(keep) {
+            pdfPane.load(doc.fileUrl, keep, keep ? null : win.pendingRestore);
+            if (!keep)
+                win.pendingRestore = null;
+            if (!keep)
+                sidebar.liveText = "Live · watching for changes";
         }
 
         function onReloaded() {
@@ -377,6 +501,7 @@ ApplicationWindow {
         }
 
         function onClosed() {
+            pdfPane.unload();
             sidebar.outline = [];
             sidebar.stats = ({});
             sidebar.activeId = "";
@@ -412,8 +537,8 @@ ApplicationWindow {
 
     FileDialog {
         id: openDialog
-        title: "Open Markdown"
-        nameFilters: ["Markdown (*.md *.markdown *.mdown *.mkd *.mkdn *.mdx)", "Text (*.txt)", "All files (*)"]
+        title: "Open"
+        nameFilters: ["Documents (*.md *.markdown *.mdown *.mkd *.mkdn *.mdx *.txt *.pdf)", "Markdown (*.md *.markdown *.mdown *.mkd *.mkdn *.mdx)", "PDF (*.pdf)", "All files (*)"]
         currentFolder: doc.hasDocument ? Core.fromLocalFile(doc.path.substring(0, doc.path.lastIndexOf("/"))) : StandardPaths.writableLocation(StandardPaths.HomeLocation)
         onAccepted: win.openPath(selectedFile.toString())
     }
@@ -494,7 +619,25 @@ ApplicationWindow {
     Shortcut {
         sequence: "Ctrl+W"
         context: Qt.WindowShortcut
-        onActivated: win.closeDocument()
+        onActivated: win.goHome()
+    }
+    Shortcut {
+        // Explicit keys only: StandardKey.Back/Forward overlap these on some platforms, and a repeated
+        // sequence makes Qt treat the shortcut as ambiguous and ignore it.
+        sequences: Core.platformMac ? ["Ctrl+[", "Alt+Left"] : ["Alt+Left"]
+        context: Qt.WindowShortcut
+        onActivated: win.goBack()
+    }
+    Shortcut {
+        sequences: Core.platformMac ? ["Ctrl+]", "Alt+Right"] : ["Alt+Right"]
+        context: Qt.WindowShortcut
+        onActivated: win.goForward()
+    }
+    Shortcut {
+        sequences: [StandardKey.Copy]
+        context: Qt.WindowShortcut
+        enabled: win.pdfMode
+        onActivated: pdfPane.copySelection()
     }
     Shortcut {
         sequence: "Ctrl+Q"

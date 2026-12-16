@@ -12,9 +12,16 @@ Rectangle {
     property bool sidebarOpen
     // left space reserved for macOS traffic lights
     property real leadingInset: 0
+    property bool canBack: false
+    property bool canForward: false
+    property string backTip: ""        // e.g. "Back to notes.md"
+    property string forwardTip: ""
+    property bool canExport: true       // false for PDFs: hides the export button
 
     signal toggleSidebar
     signal home
+    signal goBack
+    signal goForward
     signal find
     signal zoomOut
     signal zoomReset
@@ -47,6 +54,20 @@ Rectangle {
             checked: root.sidebarOpen
             tip: "Toggle sidebar (Ctrl+B)"
             onClicked: root.toggleSidebar()
+        }
+        IconButton {
+            iconName: "back"
+            enabled: root.canBack
+            opacity: enabled ? 1 : 0.35
+            tip: (root.backTip || "Back") + (Core.platformMac ? " (⌘[)" : " (Alt+←)")
+            onClicked: root.goBack()
+        }
+        IconButton {
+            iconName: "forward"
+            enabled: root.canForward
+            opacity: enabled ? 1 : 0.35
+            tip: (root.forwardTip || "Forward") + (Core.platformMac ? " (⌘])" : " (Alt+→)")
+            onClicked: root.goForward()
         }
         IconButton {
             iconName: "home"
@@ -150,6 +171,7 @@ Rectangle {
         }
         IconButton {
             iconName: "pdf"
+            visible: root.canExport
             tip: "Export to PDF (Ctrl+P)"
             onClicked: root.exportPdf()
         }

@@ -1,6 +1,7 @@
 #include "core.h"
 #include "coreobject.h"
 #include "fileopenfilter.h"
+#include "navbuttonfilter.h"
 
 #include <QCommandLineParser>
 #include <QFileInfo>
@@ -32,7 +33,9 @@ int main(int argc, char* argv[])
         // Keep the renderer drawing while the window is hidden or covered: otherwise some compositors
         // show a black page when it comes back.
         qputenv("QTWEBENGINE_CHROMIUM_FLAGS",
-                "--log-level=3 --disable-renderer-backgrounding --disable-backgrounding-occluded-windows");
+                "--log-level=3 --disable-renderer-backgrounding --disable-backgrounding-occluded-windows "
+                // Lets the page free replaced documents after live reloads (see scheduleCollect in app.js).
+                "--js-flags=--expose-gc");
 
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QtWebEngineQuick::initialize();
@@ -139,6 +142,12 @@ int main(int argc, char* argv[])
         QMetaObject::invokeMethod(root, "openPath", Q_ARG(QVariant, QVariant(p)));
     });
     filter.setReady();
+
+    NavButtonFilter navButtons;
+    app.installEventFilter(&navButtons);
+    QObject::connect(&navButtons, &NavButtonFilter::navigate, root, [root](int direction) {
+        QMetaObject::invokeMethod(root, direction < 0 ? "goBack" : "goForward");
+    });
 
 #ifdef Q_OS_MACOS
     if (auto* w = qobject_cast<QQuickWindow*>(root))

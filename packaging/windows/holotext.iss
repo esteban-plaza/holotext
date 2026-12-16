@@ -73,6 +73,12 @@ Root: HKA; Subkey: "Software\Classes\.mkd\OpenWithProgids"; ValueType: string; V
 Root: HKA; Subkey: "Software\Classes\.mkdn\OpenWithProgids"; ValueType: string; ValueName: "holotext.md"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.mdx\OpenWithProgids"; ValueType: string; ValueName: "holotext.md"; ValueData: ""; Flags: uninsdeletevalue
 
+; PDF: also "Open with" only.
+Root: HKA; Subkey: "Software\Classes\holotext.pdf"; ValueType: string; ValueName: ""; ValueData: "PDF document"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\holotext.pdf\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\holotext.exe,0"
+Root: HKA; Subkey: "Software\Classes\holotext.pdf\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\holotext.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "holotext.pdf"; ValueData: ""; Flags: uninsdeletevalue
+
 ; Lists the extensions holotext handles, for the "Open with" dialog.
 Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".md"; ValueData: ""; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".markdown"; ValueData: ""; Flags: uninsdeletekey
@@ -80,6 +86,7 @@ Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; 
 Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".mkd"; ValueData: ""; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".mkdn"; ValueData: ""; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".mdx"; ValueData: ""; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".pdf"; ValueData: ""; Flags: uninsdeletekey
 
 [Run]
 Filename: "{app}\holotext.exe"; Description: "{cm:LaunchProgram,holotext}"; Flags: nowait postinstall skipifsilent

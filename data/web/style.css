@@ -281,6 +281,21 @@ body {
   transition: all .25s ease; pointer-events: none; z-index: 60;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+#to-top {
+  position: fixed; right: 28px; bottom: 28px; z-index: 40;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 14px 0 11px; border-radius: 18px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-strong);
+  font: 600 13px/1 Inter, sans-serif; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+  opacity: 0; transform: translateY(8px); transition: opacity .16s ease, transform .16s ease, background .12s;
+}
+#to-top[hidden] { display: none; }
+#to-top.show { opacity: 1; transform: none; }
+#to-top:hover { background: var(--surface-2); border-color: var(--accent); }
+#to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#to-top svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { #to-top { transition: none; } }
 
 /* ───────────── Welcome ───────────── */
 #welcome { max-width: 760px; margin: 6vh auto 0; text-align: center; animation: rise .45s ease both; }
@@ -333,7 +348,10 @@ body {
 
 /* Print / PDF export */
 @media print {
-  .backdrop, #progress, .code-head .chip-btn, .mermaid-card .chip-btn, #toast { display: none !important; }
+  .backdrop, #progress, .code-head .chip-btn, .mermaid-card .chip-btn, #toast, #to-top { display: none !important; }
   #viewport { padding: 0; }
   .code-card, .mermaid-card, .table-wrap { box-shadow: none; break-inside: avoid; }
 }
+
+/* Focus target of "Back to top": no ring on the whole document. */
+#doc:focus { outline: none; }
