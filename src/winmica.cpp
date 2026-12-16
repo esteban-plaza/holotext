@@ -2,6 +2,7 @@
 
 #include <QOperatingSystemVersion>
 #include <QQuickWindow>
+#include <QSettings>
 
 #include <dwmapi.h>
 #include <windows.h>
@@ -24,14 +25,29 @@ HWND hwndOf(QQuickWindow* window)
 
 bool micaAvailable()
 {
-    const auto v = QOperatingSystemVersion::current();
-    return v.type() == QOperatingSystemVersion::Windows && v.majorVersion() >= 10 && v.microVersion() >= 22621;
+    static const bool available = [] {
+        const auto v = QOperatingSystemVersion::current();
+        if (v.type() != QOperatingSystemVersion::Windows || v.majorVersion() < 10 || v.microVersion() < 22621)
+            return false;
+        // Remote sessions don't get the backdrop; DWM paints the area white instead.
+        if (GetSystemMetrics(SM_REMOTESESSION))
+            return false;
+        // Settings > Personalization > Colors > Transparency effects.
+        const QSettings personalize(
+            QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+            QSettings::NativeFormat);
+        return personalize.value(QStringLiteral("EnableTransparency"), 1).toInt() != 0;
+    }();
+    return available;
 }
 
 void prepareWinMica()
 {
-    if (micaAvailable())
+    if (micaAvailable()) {
         QQuickWindow::setDefaultAlphaBuffer(true);
+        // Text over a see-through surface: grayscale antialiasing (ClearType fringes otherwise).
+        QQuickWindow::setTextRenderType(QQuickWindow::QtTextRendering);
+    }
 }
 
 void applyWinMica(QQuickWindow* window)
