@@ -163,8 +163,9 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          ./build/tst_core.exe -o -,txt
-          if ($LASTEXITCODE -ne 0) { throw ("tst_core exited with 0x{0:X8}" -f $LASTEXITCODE) }
+          $p = Start-Process ./build/tst_core.exe -ArgumentList '-o', 'tst_core.txt,txt' -Wait -PassThru -NoNewWindow
+          Get-Content tst_core.txt
+          if ($p.ExitCode -ne 0) { throw "tst_core: $($p.ExitCode) failure(s)" }
       - name: Package
         run: ./scripts/windows_package.ps1 -BuildDir build -Version ($env:GITHUB_REF_NAME -replace '/', '-') -OutDir dist
       - name: Attach to the release
