@@ -39,6 +39,11 @@ ApplicationWindow {
         property alias winHeight: win.height
     }
 
+    Connections {
+        target: Theme
+        function onDarkChanged() { Core.setWindowDark(win, Theme.dark); }
+    }
+
     Binding {
         target: Theme
         property: "name"
@@ -55,6 +60,7 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        Core.setWindowDark(win, Theme.dark);
         if (startTheme)
             settings.theme = startTheme;
         if (startFile)

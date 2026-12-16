@@ -11,4 +11,7 @@ void prepareMacGlass();
 // vibrancy behind the QML scene. The QML chrome uses translucent colors on top of it.
 void applyMacGlass(QQuickWindow* window);
 
+// Makes the window material follow the app theme instead of the system appearance.
+void setMacDarkAppearance(QQuickWindow* window, bool dark);
+
 } // namespace holotext

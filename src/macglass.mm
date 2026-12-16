@@ -49,4 +49,12 @@ void applyMacGlass(QQuickWindow* window)
     [frameView addSubview:material positioned:NSWindowBelow relativeTo:nsWindow.contentView];
 }
 
+void setMacDarkAppearance(QQuickWindow* window, bool dark)
+{
+    if (!window)
+        return;
+    NSWindow* nsWindow = reinterpret_cast<NSView*>(window->winId()).window;
+    nsWindow.appearance = [NSAppearance appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+}
+
 } // namespace holotext

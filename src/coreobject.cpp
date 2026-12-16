@@ -1,5 +1,11 @@
 #include "coreobject.h"
 
+#include <QQuickWindow>
+
+#ifdef Q_OS_MACOS
+#include "macglass.h"
+#endif
+
 #include "core.h"
 
 #include <QCoreApplication>
@@ -86,4 +92,14 @@ QString CoreObject::withSuffix(const QString& path, const QString& suffix) const
 {
     const QFileInfo fi(path);
     return fi.path() + "/" + fi.completeBaseName() + "." + suffix;
+}
+
+void CoreObject::setWindowDark(QObject* window, bool dark) const
+{
+#ifdef Q_OS_MACOS
+    holotext::setMacDarkAppearance(qobject_cast<QQuickWindow*>(window), dark);
+#else
+    Q_UNUSED(window);
+    Q_UNUSED(dark);
+#endif
 }

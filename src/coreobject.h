@@ -33,6 +33,8 @@ public:
     Q_INVOKABLE QString toLocalFile(const QVariant& urlOrPath) const;
     Q_INVOKABLE QUrl fromLocalFile(const QString& path) const;
     Q_INVOKABLE QString withSuffix(const QString& path, const QString& suffix) const;
+    // macOS: the native window material follows the app theme. No-op elsewhere.
+    Q_INVOKABLE void setWindowDark(QObject* window, bool dark) const;
 
 private:
     QUrl m_webIndexUrl;
