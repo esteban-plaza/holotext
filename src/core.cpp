@@ -188,7 +188,7 @@ QString resourceDir()
     QStringList candidates;
     candidates << qEnvironmentVariable("HOLOTEXT_DATA_DIR");
     const QString appDir = QCoreApplication::applicationDirPath();
-    candidates << appDir + "/../Resources" << appDir + "/../share/holotext";
+    candidates << appDir + "/../Resources" << appDir + "/../share/holotext" << appDir + "/data";
 #ifdef HOLOTEXT_SOURCE_DATA_DIR
     candidates << QString::fromUtf8(HOLOTEXT_SOURCE_DATA_DIR);
 #endif

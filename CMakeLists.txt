@@ -33,6 +33,18 @@ target_compile_definitions(holotext PRIVATE
     HOLOTEXT_APP_ID="${HOLOTEXT_APP_ID}"
 )
 
+option(HOLOTEXT_FLUENT_PREVIEW "Also build the Windows Fluent UI on other platforms (run with HOLOTEXT_FLUENT=1)" OFF)
+set(HOLOTEXT_FLUENT_QML "")
+if(WIN32 OR HOLOTEXT_FLUENT_PREVIEW)
+    # File-selector variants: loaded instead of qml/X.qml when the "fluent" selector is active.
+    set(HOLOTEXT_FLUENT_QML
+        qml/+fluent/Icon.qml
+        qml/+fluent/IconButton.qml
+        qml/+fluent/TopBar.qml
+        qml/+fluent/Sidebar.qml
+        qml/+fluent/FindBar.qml)
+endif()
+
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(holotext
@@ -46,6 +58,7 @@ qt_add_qml_module(holotext
         qml/TopBar.qml
         qml/Sidebar.qml
         qml/FindBar.qml
+        ${HOLOTEXT_FLUENT_QML}
     SOURCES
         src/coreobject.h src/coreobject.cpp
         src/document.h src/document.cpp
@@ -57,6 +70,19 @@ target_link_libraries(holotext PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
     Qt6::WebEngineQuick Qt6::WebChannel Qt6::Svg
 )
+
+if(HOLOTEXT_FLUENT_PREVIEW AND NOT WIN32)
+    target_compile_definitions(holotext PRIVATE HOLOTEXT_FLUENT_PREVIEW)
+endif()
+
+if(WIN32)
+    # Executable icon and version info.
+    set(HOLOTEXT_ICO "${CMAKE_SOURCE_DIR}/packaging/windows/holotext.ico")
+    configure_file(packaging/windows/holotext.rc.in "${CMAKE_BINARY_DIR}/holotext.rc" @ONLY)
+    target_sources(holotext PRIVATE src/winmica.h src/winmica.cpp "${CMAKE_BINARY_DIR}/holotext.rc")
+    target_link_libraries(holotext PRIVATE dwmapi)
+    set_target_properties(holotext PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
 
 if(APPLE)
     target_sources(holotext PRIVATE src/macglass.h src/macglass.mm)
@@ -83,11 +109,17 @@ if(APPLE)
 endif()
 
 include(GNUInstallDirs)
-install(TARGETS holotext
-    BUNDLE DESTINATION .
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(WIN32)
+    # Windows layout: holotext.exe with data\ next to it (windeployqt adds the Qt runtime).
+    install(TARGETS holotext RUNTIME DESTINATION .)
+    install(DIRECTORY data/ DESTINATION data)
+else()
+    install(TARGETS holotext
+        BUNDLE DESTINATION .
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
 
-if(NOT APPLE)
+if(NOT APPLE AND NOT WIN32)
     install(DIRECTORY data/web data/samples data/icons DESTINATION ${CMAKE_INSTALL_DATADIR}/holotext)
     install(FILES data/icons/holotext.svg
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps

@@ -1,4 +1,5 @@
 #include "core.h"
+#include "coreobject.h"
 #include "fileopenfilter.h"
 
 #include <QCommandLineParser>
@@ -17,6 +18,9 @@
 
 #ifdef Q_OS_MACOS
 #include "macglass.h"
+#endif
+#ifdef Q_OS_WIN
+#include "winmica.h"
 #endif
 
 namespace core = holotext::core;
@@ -56,7 +60,8 @@ int main(int argc, char* argv[])
     const QStringList positional = parser.positionalArguments();
     const QString file = positional.isEmpty() ? QString() : QFileInfo(positional.first()).absoluteFilePath();
 
-    QQuickStyle::setStyle("Basic");
+    // Our own components draw themselves (Basic); the Fluent chrome builds on FluentWinUI3.
+    QQuickStyle::setStyle(CoreObject::fluent() ? "FluentWinUI3" : "Basic");
 
     int interId = -1;
     const QStringList fontFiles = {"InterVariable.woff2", "InterVariable-Italic.woff2",
@@ -81,6 +86,16 @@ int main(int argc, char* argv[])
         if (uiFamily.isEmpty())
             uiFamily = app.font().family();
     }
+    if (CoreObject::fluent()) {
+        // Windows 11 type ramp: Segoe UI Variable, Segoe UI on Windows 10.
+        const QStringList installed = QFontDatabase::families();
+        for (const char* candidate : {"Segoe UI Variable Text", "Segoe UI"}) {
+            if (installed.contains(QString::fromLatin1(candidate))) {
+                uiFamily = QString::fromLatin1(candidate);
+                break;
+            }
+        }
+    }
     QFont font(uiFamily);
 #ifdef Q_OS_MACOS
     font.setPointSizeF(13);
@@ -96,10 +111,16 @@ int main(int argc, char* argv[])
 #ifdef Q_OS_MACOS
     holotext::prepareMacGlass();
 #endif
+#ifdef Q_OS_WIN
+    holotext::prepareWinMica();
+#endif
     QQmlApplicationEngine engine;
     QVariantMap initialProps;
     initialProps.insert("startFile", file);
     initialProps.insert("startTheme", theme);
+    // Windows gets the Fluent chrome from qml/+fluent/.
+    if (CoreObject::fluent())
+        engine.setExtraFileSelectors({QStringLiteral("fluent")});
     engine.setInitialProperties(initialProps);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] {
         QCoreApplication::exit(1);
@@ -118,6 +139,10 @@ int main(int argc, char* argv[])
 #ifdef Q_OS_MACOS
     if (auto* w = qobject_cast<QQuickWindow*>(root))
         holotext::applyMacGlass(w);
+#endif
+#ifdef Q_OS_WIN
+    if (auto* w = qobject_cast<QQuickWindow*>(root))
+        holotext::applyWinMica(w);
 #endif
 
     // Smoke tests and docs: HOLOTEXT_SCREENSHOT=out.png saves the window after a few seconds and quits.

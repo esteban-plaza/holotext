@@ -24,7 +24,7 @@ Rectangle {
     signal toggleTheme
     signal openFile
 
-    height: 56
+    implicitHeight: 56
     color: Theme.glass ? "transparent" : Theme.bg
 
     Rectangle {

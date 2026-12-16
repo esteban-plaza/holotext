@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QColor>
 #include <QUrl>
 #include <QVariant>
 #include <QtQml/qqmlregistration.h>
@@ -16,6 +17,10 @@ class CoreObject : public QObject
     Q_PROPERTY(QString showcasePath READ showcasePath CONSTANT)
     Q_PROPERTY(QUrl appIconUrl READ appIconUrl CONSTANT)
     Q_PROPERTY(bool platformMac READ platformMac CONSTANT)
+    Q_PROPERTY(bool platformWindows READ platformWindows CONSTANT)
+    Q_PROPERTY(bool platformGlass READ platformGlass CONSTANT)
+    Q_PROPERTY(bool fluent READ fluent CONSTANT)
+    Q_PROPERTY(QColor systemAccent READ systemAccent CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
 
 public:
@@ -25,6 +30,12 @@ public:
     QString showcasePath() const;
     QUrl appIconUrl() const;
     bool platformMac() const;
+    bool platformWindows() const;
+    // A native translucent backdrop exists: macOS, or Windows 11 22H2+ (Mica).
+    bool platformGlass() const;
+    // Fluent chrome: always on Windows; elsewhere only in HOLOTEXT_FLUENT_PREVIEW builds run with HOLOTEXT_FLUENT=1.
+    static bool fluent();
+    QColor systemAccent() const;
     QString version() const;
 
     Q_INVOKABLE double nextZoom(double current, int direction) const;

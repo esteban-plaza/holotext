@@ -5,6 +5,13 @@
 #ifdef Q_OS_MACOS
 #include "macglass.h"
 #endif
+#ifdef Q_OS_WIN
+#include "winmica.h"
+#endif
+
+#include <QGuiApplication>
+#include <QOperatingSystemVersion>
+#include <QPalette>
 
 #include "core.h"
 
@@ -34,6 +41,43 @@ QString CoreObject::showcasePath() const
 QUrl CoreObject::appIconUrl() const
 {
     return m_appIconUrl;
+}
+
+bool CoreObject::platformWindows() const
+{
+#ifdef Q_OS_WIN
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool CoreObject::platformGlass() const
+{
+#if defined(Q_OS_MACOS)
+    return true;
+#elif defined(Q_OS_WIN)
+    return holotext::micaAvailable();
+#else
+    return false;
+#endif
+}
+
+bool CoreObject::fluent()
+{
+#if defined(Q_OS_WIN)
+    return true;
+#elif defined(HOLOTEXT_FLUENT_PREVIEW)
+    return qEnvironmentVariableIsSet("HOLOTEXT_FLUENT");
+#else
+    return false;
+#endif
+}
+
+QColor CoreObject::systemAccent() const
+{
+    const QColor c = QGuiApplication::palette().color(QPalette::Accent);
+    return c.isValid() ? c : QColor("#0067c0");
 }
 
 bool CoreObject::platformMac() const
@@ -98,6 +142,8 @@ void CoreObject::setWindowDark(QObject* window, bool dark) const
 {
 #ifdef Q_OS_MACOS
     holotext::setMacDarkAppearance(qobject_cast<QQuickWindow*>(window), dark);
+#elif defined(Q_OS_WIN)
+    holotext::setWinDarkMode(qobject_cast<QQuickWindow*>(window), dark);
 #else
     Q_UNUSED(window);
     Q_UNUSED(dark);

@@ -199,7 +199,7 @@ ApplicationWindow {
             TopBar {
                 id: topBar
                 Layout.fillWidth: true
-                Layout.preferredHeight: 56
+                Layout.preferredHeight: implicitHeight
 
                 title: doc.hasDocument ? doc.fileName : "Welcome"
                 subtitle: doc.hasDocument ? doc.dirLabel : "Open a Markdown file to get started"
