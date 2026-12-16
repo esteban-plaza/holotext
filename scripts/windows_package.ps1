@@ -79,6 +79,21 @@ try {
     $env:HOLOTEXT_SCREENSHOT = $savedShot
     $env:HOLOTEXT_SCREENSHOT_DELAY = $savedDelay
 }
+# Also capture the solid chrome used when Mica can't show (best effort, for review only).
+try {
+    $env:HOLOTEXT_MICA = '0'
+    $env:HOLOTEXT_SCREENSHOT = Join-Path $OutDir 'windows-solid-scene.png'
+    $env:HOLOTEXT_SCREENSHOT_DESKTOP = Join-Path $OutDir 'windows-solid.png'
+    $env:HOLOTEXT_SCREENSHOT_DELAY = '8000'
+    $solid = Start-Process -FilePath $exe -ArgumentList @('--theme', 'light', $sample) -PassThru
+    Wait-Process -Id $solid.Id -Timeout 120 -ErrorAction SilentlyContinue
+    if (-not $solid.HasExited) { $solid.Kill() }
+} finally {
+    Remove-Item Env:HOLOTEXT_MICA, Env:HOLOTEXT_SCREENSHOT_DESKTOP -ErrorAction SilentlyContinue
+    $env:HOLOTEXT_SCREENSHOT = $savedShot
+    $env:HOLOTEXT_SCREENSHOT_DELAY = $savedDelay
+}
+
 if (-not (Test-Path -LiteralPath $shot)) {
     throw "Smoke test: screenshot $shot was not written"
 }
