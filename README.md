@@ -122,6 +122,7 @@ repository with read and write access to Contents, Pull requests, Workflows and 
 
 CI (`.github/workflows/ci.yml`) builds and tests on every push and pull request: the Flatpak bundle on
 Linux (x86_64, plus aarch64 when the repository is public) and the disk image on macOS (Apple Silicon).
+Builds go straight into the release as assets, so they use no Actions artifact storage.
 
 To publish a release:
 

@@ -1,7 +1,9 @@
 name: CI
 
 # Every push and pull request builds and tests both platforms.
-# A tag like v0.2.0 also publishes the Flatpak bundles and the macOS disk image as a GitHub release.
+# A tag like v0.2.0 also publishes the Flatpak bundles and the macOS disk image as a GitHub release:
+# the build jobs upload straight to a draft release (no Actions artifact storage involved),
+# and the last job adds checksums and publishes it.
 on:
   push:
     branches: [main]
@@ -42,10 +44,35 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then scripts/check_version.sh "$GITHUB_REF_NAME"; else scripts/check_version.sh; fi
 
+  draft-release:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sed "s/@VERSION@/${GITHUB_REF_NAME}/g; s#@REPO@#${GITHUB_REPOSITORY}#g" packaging/release-notes.md > notes.md
+          prerelease=""
+          [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease="--prerelease"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --draft=true --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "holotext ${GITHUB_REF_NAME}" --notes-file notes.md $prerelease
+          fi
+
   macos:
     name: macOS (Apple Silicon)
-    needs: checks
-    runs-on: macos-26
+    needs: [checks, draft-release]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.draft-release.result != 'failure' }}
+    runs-on: macos-15
+    permissions:
+      contents: write
     env:
       HAS_SIGNING: ${{ secrets.MACOS_CERTIFICATE != '' }}
       HAS_NOTARY: ${{ secrets.APPLE_ID != '' }}
@@ -94,15 +121,18 @@ jobs:
           dmg=$(ls holotext-*-macos-arm64.dmg)
           xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
           xcrun stapler staple "$dmg"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos-arm64
-          path: holotext-*-macos-arm64.dmg
-          if-no-files-found: error
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" holotext-*-macos-arm64.dmg --clobber
 
   flatpak:
     name: Flatpak (${{ matrix.arch }})
-    needs: checks
+    needs: [checks, draft-release]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.draft-release.result != 'failure' }}
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -126,33 +156,30 @@ jobs:
           arch: ${{ matrix.arch }}
           cache-key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('packaging/flatpak/*.yml') }}
           upload-artifact: false
-      - uses: actions/upload-artifact@v7
-        with:
-          name: flatpak-${{ matrix.arch }}
-          path: ${{ steps.name.outputs.bundle }}
-          if-no-files-found: error
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          command -v gh >/dev/null || dnf install -y gh >/dev/null
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh release upload "$GITHUB_REF_NAME" "${{ steps.name.outputs.bundle }}" --clobber --repo "$GITHUB_REPOSITORY"
 
   release:
-    name: GitHub release
+    name: Publish release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [macos, flatpak]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Checksums
-        run: cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
-      - name: Release notes
-        run: sed "s/@VERSION@/${GITHUB_REF_NAME}/g; s#@REPO@#${GITHUB_REPOSITORY}#g" packaging/release-notes.md > notes.md
-      - name: Publish
+      - name: Checksums and publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          prerelease=""
-          [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease="--prerelease"
-          gh release create "$GITHUB_REF_NAME" dist/* --title "holotext ${GITHUB_REF_NAME}" --notes-file notes.md --verify-tag $prerelease
+          mkdir dist && cd dist
+          gh release download "$GITHUB_REF_NAME" --pattern 'holotext-*'
+          sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
