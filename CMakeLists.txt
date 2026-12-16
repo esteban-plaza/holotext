@@ -133,6 +133,8 @@ if(HOLOTEXT_BUILD_TESTS)
     enable_testing()
     qt_add_executable(tst_core tests/tst_core.cpp)
     target_link_libraries(tst_core PRIVATE holotext_core Qt6::Test)
+    # qt_add_executable makes GUI-subsystem binaries on Windows; tests need a console for their output.
+    set_target_properties(tst_core PROPERTIES WIN32_EXECUTABLE FALSE)
     target_compile_definitions(tst_core PRIVATE HOLOTEXT_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
     add_test(NAME tst_core COMMAND tst_core)
 endif()
