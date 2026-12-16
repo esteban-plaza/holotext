@@ -60,11 +60,17 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Create the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           sed "s/@VERSION@/${GITHUB_REF_NAME}/g; s#@REPO@#${GITHUB_REPOSITORY}#g" packaging/release-notes.md > notes.md
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -n "$prev" ]; then
+            { echo; echo "## Changes since $prev"; echo; git log --no-merges --format='- %s' "$prev..${GITHUB_REF_NAME}"; } >> notes.md
+          fi
           prerelease=""
           [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease="--prerelease"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then

@@ -12,6 +12,18 @@
   "prConcurrentLimit": 5,
   "packageRules": [
     {
+      "description": "Non-major updates merge themselves once every CI check passes; each merge is released as a new minor version (.github/workflows/auto-release.yml). Majors wait for review.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest",
+        "lockFileMaintenance"
+      ],
+      "automerge": true
+    },
+    {
       "description": "Browser libraries bundled with the app: regenerate data/web/vendor in the same PR.",
       "matchManagers": [
         "npm"
@@ -109,5 +121,7 @@
       "datasourceTemplate": "github-tags",
       "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
     }
-  ]
+  ],
+  "platformAutomerge": true,
+  "automergeStrategy": "rebase"
 }

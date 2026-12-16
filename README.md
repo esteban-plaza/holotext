@@ -123,7 +123,13 @@ It opens pull requests for:
 
 - the bundled web libraries (the PR already includes the regenerated `data/web/vendor`),
 - GitHub Actions,
-- the Qt version used by the macOS build.
+- the Qt versions used by the macOS and Windows builds.
+
+**Automatic releases.** Minor, patch and digest updates merge themselves: `main` is protected and requires
+every CI check (Checks, macOS, Windows and both Flatpaks), so GitHub merges the pull request only when
+they all pass. Each merged update then triggers `.github/workflows/auto-release.yml`, which bumps the
+minor version (`scripts/bump_version.sh`), tags it and lets CI publish the release with every build.
+Major updates are left open for review.
 
 It needs a repository secret named `RENOVATE_TOKEN`: a fine-grained personal access token for this
 repository with read and write access to Contents, Pull requests, Workflows and Issues. The Flatpak runtime
