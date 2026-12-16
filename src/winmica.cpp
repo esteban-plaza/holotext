@@ -26,6 +26,9 @@ HWND hwndOf(QQuickWindow* window)
 bool micaAvailable()
 {
     static const bool available = [] {
+        // HOLOTEXT_MICA=0 forces the solid chrome (e.g. on GPU-less VMs, where DWM can't draw Mica).
+        if (qEnvironmentVariableIsSet("HOLOTEXT_MICA") && qEnvironmentVariableIntValue("HOLOTEXT_MICA") == 0)
+            return false;
         const auto v = QOperatingSystemVersion::current();
         if (v.type() != QOperatingSystemVersion::Windows || v.majorVersion() < 10 || v.microVersion() < 22621)
             return false;
