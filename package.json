@@ -4,7 +4,7 @@
   "description": "Pinned versions of the browser libraries bundled in data/web/vendor. Run `npm run vendor` after changing them.",
   "scripts": {
     "vendor": "node scripts/vendor.mjs",
-    "test": "node --test tests/js"
+    "test": "node --test tests/js/*.test.js"
   },
   "devDependencies": {
     "@highlightjs/cdn-assets": "11.12.0",
