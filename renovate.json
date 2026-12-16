@@ -72,6 +72,13 @@
         "macos"
       ],
       "enabled": false
+    },
+    {
+      "description": "Keep Windows on Qt 6.10 until aqt supports the 6.11+ Windows layout.",
+      "matchDepNames": [
+        "qt/qtbase-windows"
+      ],
+      "allowedVersions": "<6.11"
     }
   ],
   "customManagers": [
@@ -85,6 +92,20 @@
         "QT_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
       "depNameTemplate": "qt/qtbase",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Qt version used by the Windows build (limited to what aqt can install).",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "QT_VERSION_WINDOWS: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "qt/qtbase-windows",
+      "packageNameTemplate": "qt/qtbase",
       "datasourceTemplate": "github-tags",
       "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
     }
