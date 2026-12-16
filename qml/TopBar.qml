@@ -25,7 +25,7 @@ Rectangle {
     signal openFile
 
     height: 56
-    color: Theme.glass ? Theme.chromeBg : Theme.bg
+    color: Theme.glass ? "transparent" : Theme.bg
 
     Rectangle {
         anchors.left: parent.left

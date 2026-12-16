@@ -142,6 +142,31 @@ ApplicationWindow {
 
     // ── Layout ──
 
+    // macOS glass: one tint layer for the whole window, title bar strip included, so the
+    // sidebar and the top bar continue seamlessly up to the window edge.
+    background: Item {
+        visible: Theme.glass
+        Rectangle {
+            id: sidebarTint
+            width: sidebar.width
+            height: parent.height
+            color: Theme.sidebarBg
+        }
+        Rectangle {
+            x: sidebarTint.width
+            width: parent.width - x
+            height: parent.height
+            color: Theme.chromeBg
+        }
+        Rectangle {
+            x: sidebarTint.width - 1
+            width: 1
+            height: parent.height
+            visible: sidebarTint.width > 0
+            color: Theme.border
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: 0

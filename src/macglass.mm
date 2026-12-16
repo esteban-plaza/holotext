@@ -34,17 +34,12 @@ void applyMacGlass(QQuickWindow* window)
     if (!frameView)
         return;
 
-    NSView* material = nil;
-    // macOS 26 "Liquid Glass"; older systems fall back to classic vibrancy.
-    if (Class glassClass = NSClassFromString(@"NSGlassEffectView")) {
-        material = [[glassClass alloc] initWithFrame:frameView.bounds];
-    } else {
-        NSVisualEffectView* effect = [[NSVisualEffectView alloc] initWithFrame:frameView.bounds];
-        effect.material = NSVisualEffectMaterialSidebar;
-        effect.blendingMode = NSVisualEffectBlendingModeBehindWindow;
-        effect.state = NSVisualEffectStateFollowsWindowActiveState;
-        material = effect;
-    }
+    // The window-wide material. (NSGlassEffectView is meant for individual controls: as a
+    // full-window backdrop it draws a rim along the window edges.)
+    NSVisualEffectView* material = [[NSVisualEffectView alloc] initWithFrame:frameView.bounds];
+    material.material = NSVisualEffectMaterialSidebar;
+    material.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+    material.state = NSVisualEffectStateFollowsWindowActiveState;
     material.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [frameView addSubview:material positioned:NSWindowBelow relativeTo:nsWindow.contentView];
 }

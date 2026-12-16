@@ -34,7 +34,8 @@ Rectangle {
     }
 
     clip: true
-    color: Theme.glass ? Theme.sidebarBg : Theme.sidebar
+    // With glass the window background paints the tint (it also covers the title bar strip).
+    color: Theme.glass ? "transparent" : Theme.sidebar
 
     Rectangle {
         anchors.top: parent.top
@@ -42,6 +43,7 @@ Rectangle {
         anchors.right: parent.right
         width: 1
         color: Theme.border
+        visible: !Theme.glass
     }
 
     Connections {
