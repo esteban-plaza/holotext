@@ -4,5 +4,9 @@
   "onboarding": false,
   "requireConfig": "required",
   "binarySource": "install",
-  "allowedCommands": ["^npm ci --ignore-scripts$", "^npm run vendor$"]
+  "allowedCommands": [
+    "^npm ci --ignore-scripts$",
+    "^npm run vendor$"
+  ],
+  "gitAuthor": "Renovate Bot <29139614+renovate[bot]@users.noreply.github.com>"
 }

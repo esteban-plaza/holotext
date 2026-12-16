@@ -1,49 +1,89 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":dependencyDashboard", "schedule:weekly"],
-  "labels": ["dependencies"],
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    "schedule:weekly"
+  ],
+  "labels": [
+    "dependencies"
+  ],
   "timezone": "America/Argentina/Buenos_Aires",
   "prConcurrentLimit": 5,
   "packageRules": [
     {
       "description": "Browser libraries bundled with the app: regenerate data/web/vendor in the same PR.",
-      "matchManagers": ["npm"],
+      "matchManagers": [
+        "npm"
+      ],
       "groupName": "bundled web libraries",
       "rangeStrategy": "pin",
       "postUpgradeTasks": {
-        "commands": ["npm ci --ignore-scripts", "npm run vendor"],
-        "fileFilters": ["data/web/vendor/**"],
+        "commands": [
+          "npm ci --ignore-scripts",
+          "npm run vendor"
+        ],
+        "fileFilters": [
+          "data/web/vendor/**"
+        ],
         "executionMode": "branch"
       }
     },
     {
       "description": "Mermaid and KaTeX majors change rendering: review them on their own.",
-      "matchManagers": ["npm"],
-      "matchPackageNames": ["mermaid", "katex"],
-      "matchUpdateTypes": ["major"],
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "mermaid",
+        "katex"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
       "groupName": null
     },
     {
-      "matchManagers": ["github-actions"],
+      "matchManagers": [
+        "github-actions"
+      ],
       "groupName": "GitHub Actions"
     },
     {
       "description": "The Flatpak CI image follows the KDE runtime version in the manifest; bump both together by hand.",
-      "matchDepNames": ["ghcr.io/flathub-infra/flatpak-github-actions"],
+      "matchDepNames": [
+        "ghcr.io/flathub-infra/flatpak-github-actions"
+      ],
       "enabled": false
     },
     {
       "description": "Qt for the macOS build stays on Qt 6.",
-      "matchDepNames": ["qt/qtbase"],
+      "matchDepNames": [
+        "qt/qtbase"
+      ],
       "allowedVersions": "<7"
+    },
+    {
+      "description": "GitHub's macos-26 runner label doesn't get a runner for this account yet; bump it by hand.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepNames": [
+        "macos"
+      ],
+      "enabled": false
     }
   ],
   "customManagers": [
     {
       "customType": "regex",
       "description": "Qt version used by the macOS build.",
-      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
-      "matchStrings": ["QT_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "QT_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
       "depNameTemplate": "qt/qtbase",
       "datasourceTemplate": "github-tags",
       "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
