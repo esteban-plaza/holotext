@@ -9,3 +9,4 @@ repo/
 .DS_Store
 CMakeLists.txt.user
 .qt/
+aqtinstall.log
