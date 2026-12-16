@@ -79,7 +79,7 @@ jobs:
           security unlock-keychain -p ci "$keychain"
           security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
           security set-key-partition-list -S apple-tool:,apple: -k ci "$keychain"
-          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security list-keychains -d user -s "$keychain" login.keychain-db
       - name: Package
         env:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
@@ -146,7 +146,7 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Checksums
-        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Release notes
         run: sed "s/@VERSION@/${GITHUB_REF_NAME}/g; s#@REPO@#${GITHUB_REPOSITORY}#g" packaging/release-notes.md > notes.md
       - name: Publish
