@@ -49,7 +49,7 @@ int main(int argc, char* argv[])
     app.setWindowIcon(QIcon(core::resourceDir() + "/icons/holotext.svg"));
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("holotext — a Markdown viewer with Mermaid diagrams."));
+    parser.setApplicationDescription(QStringLiteral("holotext — a Markdown and PDF viewer with Mermaid diagrams."));
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("Markdown file to open"), QStringLiteral("[file]"));

@@ -1,4 +1,4 @@
-**holotext @VERSION@**: a Markdown viewer with Mermaid diagrams, math and live reload.
+**holotext @VERSION@**: a Markdown and PDF viewer with Mermaid diagrams, math and live reload.
 
 ### Linux (Flatpak)
 

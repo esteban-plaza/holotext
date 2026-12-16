@@ -4,7 +4,7 @@ title: holotext showcase
 
 # Welcome to holotext
 
-**holotext** is a Markdown viewer for Linux, macOS and Windows built with Qt 6 and QML. This page shows what it renders. Edit the file in any editor and the view **reloads live**, keeping your scroll position.
+**holotext** is a Markdown and PDF viewer for Linux, macOS and Windows built with Qt 6 and QML. This page shows what it renders. Edit the file in any editor and the view **reloads live**, keeping your scroll position.
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd> + <kbd>F</kbd> to search, <kbd>Ctrl</kbd> + <kbd>T</kbd> to switch themes and <kbd>Ctrl</kbd> + <kbd>B</kbd> to show the outline sidebar.

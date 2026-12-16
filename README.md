@@ -1,8 +1,8 @@
 # holotext
 
-A Markdown viewer for Linux, macOS and Windows, built with Qt 6 and QML. It renders GitHub-flavored Markdown with
-**Mermaid diagrams**, syntax-highlighted code and math, and reloads live while you edit the file in any
-editor. It only views documents; it doesn't edit them.
+A Markdown and PDF viewer for Linux, macOS and Windows, built with Qt 6 and QML. It renders GitHub-flavored
+Markdown with **Mermaid diagrams**, syntax-highlighted code and math, opens PDFs, and reloads live while you
+edit the file in any editor. It only views documents; it doesn't edit them.
 
 The name comes from Star Wars holocrons: little cubes that hold knowledge and light up when you open them.
 
