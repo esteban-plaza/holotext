@@ -358,7 +358,17 @@
 
     scrollToHeading,
     toast,
+
+    // Forces a fresh compositor frame. Some Wayland compositors drop the web view's last frame when
+    // the window is hidden or covered; with static content Chromium wouldn't draw again on its own.
+    repaint() {
+      repaintEl.style.opacity = repaintEl.style.opacity === "0.01" ? "0.02" : "0.01";
+    },
   };
+  const repaintEl = document.createElement("div");
+  repaintEl.setAttribute("aria-hidden", "true");
+  repaintEl.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;opacity:0.01";
+  document.body.appendChild(repaintEl);
   window.holotext = api;
 
   new QWebChannel(qt.webChannelTransport, (channel) => {

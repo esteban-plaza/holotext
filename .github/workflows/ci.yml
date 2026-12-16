@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       preview:
-        description: Attach the Windows installer and screenshot to a draft "preview" release
+        description: Attach the Windows installer, its screenshots and the x86_64 Flatpak to a draft "preview" release
         type: boolean
         default: false
 
@@ -79,6 +79,21 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "holotext ${GITHUB_REF_NAME}" --notes-file notes.md $prerelease
           fi
 
+  preview-draft:
+    name: Preview release
+    if: github.event_name == 'workflow_dispatch' && inputs.preview
+    needs: checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "preview-$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --draft --prerelease \
+            --target "$GITHUB_SHA" --title "Preview $GITHUB_RUN_ID" --notes "CI preview build, not a release."
+
   macos:
     name: macOS (Apple Silicon)
     needs: [checks, draft-release]
@@ -142,8 +157,8 @@ jobs:
 
   windows:
     name: Windows (x64)
-    needs: [checks, draft-release]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.draft-release.result != 'failure' }}
+    needs: [checks, draft-release, preview-draft]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.draft-release.result != 'failure' && needs.preview-draft.result != 'failure' }}
     runs-on: windows-2025
     permissions:
       contents: write
@@ -184,14 +199,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "preview-$env:GITHUB_RUN_ID"
-          gh release create $tag --draft --prerelease --target $env:GITHUB_SHA --title "Preview $env:GITHUB_RUN_ID" --notes "CI preview build, not a release."
-          gh release upload $tag (Get-ChildItem dist/*.exe, dist/*.png).FullName --clobber
+          gh release upload "preview-$env:GITHUB_RUN_ID" (Get-ChildItem dist/*.exe, dist/*.png).FullName --clobber
 
   flatpak:
     name: Flatpak (${{ matrix.arch }})
-    needs: [checks, draft-release]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.draft-release.result != 'failure' }}
+    needs: [checks, draft-release, preview-draft]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.draft-release.result != 'failure' && needs.preview-draft.result != 'failure' }}
     permissions:
       contents: write
     strategy:
@@ -225,6 +238,13 @@ jobs:
           command -v gh >/dev/null || dnf install -y gh >/dev/null
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           gh release upload "$GITHUB_REF_NAME" "${{ steps.name.outputs.bundle }}" --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Attach to a preview release
+        if: github.event_name == 'workflow_dispatch' && inputs.preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          command -v gh >/dev/null || dnf install -y gh >/dev/null
+          gh release upload "preview-$GITHUB_RUN_ID" "${{ steps.name.outputs.bundle }}" --clobber --repo "$GITHUB_REPOSITORY"
 
   release:
     name: Publish release

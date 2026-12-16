@@ -78,6 +78,26 @@ ApplicationWindow {
             web.runJavaScript(code);
     }
 
+    // Wayland: redraw the page after the window comes back (workspace switch, focus, resize, overlays).
+    Timer {
+        id: repaintTimer
+        interval: 60
+        property int left: 0
+        onTriggered: {
+            js("holotext.repaint()");
+            if (--left > 0)
+                start();
+        }
+    }
+    function kickRepaint() {
+        repaintTimer.left = 4;
+        repaintTimer.restart();
+    }
+    onActiveChanged: kickRepaint()
+    onVisibilityChanged: kickRepaint()
+    onWidthChanged: kickRepaint()
+    onHeightChanged: kickRepaint()
+
     function toast(msg) {
         js("holotext.toast(" + str(msg) + ")");
     }

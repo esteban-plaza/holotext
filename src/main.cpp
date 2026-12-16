@@ -29,7 +29,10 @@ namespace core = holotext::core;
 int main(int argc, char* argv[])
 {
     if (qEnvironmentVariableIsEmpty("QTWEBENGINE_CHROMIUM_FLAGS"))
-        qputenv("QTWEBENGINE_CHROMIUM_FLAGS", "--log-level=3");
+        // Keep the renderer drawing while the window is hidden or covered: otherwise some compositors
+        // show a black page when it comes back.
+        qputenv("QTWEBENGINE_CHROMIUM_FLAGS",
+                "--log-level=3 --disable-renderer-backgrounding --disable-backgrounding-occluded-windows");
 
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QtWebEngineQuick::initialize();
