@@ -34,12 +34,20 @@ void applyMacGlass(QQuickWindow* window)
     if (!frameView)
         return;
 
-    // The window-wide material. (NSGlassEffectView is meant for individual controls: as a
-    // full-window backdrop it draws a rim along the window edges.)
-    NSVisualEffectView* material = [[NSVisualEffectView alloc] initWithFrame:frameView.bounds];
-    material.material = NSVisualEffectMaterialSidebar;
-    material.blendingMode = NSVisualEffectBlendingModeBehindWindow;
-    material.state = NSVisualEffectStateFollowsWindowActiveState;
+    NSView* material = nil;
+    if (Class glassClass = NSClassFromString(@"NSGlassEffectView")) {
+        // macOS 26 Liquid Glass. The view draws a bright rim along its own edges, which is meant
+        // for floating controls: make it larger than the window so the rim is clipped away and
+        // only the glass itself shows behind the window.
+        const CGFloat outset = 48;
+        material = [[glassClass alloc] initWithFrame:NSInsetRect(frameView.bounds, -outset, -outset)];
+    } else {
+        NSVisualEffectView* effect = [[NSVisualEffectView alloc] initWithFrame:frameView.bounds];
+        effect.material = NSVisualEffectMaterialSidebar;
+        effect.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+        effect.state = NSVisualEffectStateFollowsWindowActiveState;
+        material = effect;
+    }
     material.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [frameView addSubview:material positioned:NSWindowBelow relativeTo:nsWindow.contentView];
 }
