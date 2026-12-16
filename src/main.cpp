@@ -11,6 +11,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QTimer>
 #include <QTextStream>
 #include <QVariantMap>
@@ -152,7 +153,16 @@ int main(int argc, char* argv[])
             QTimer::singleShot(qEnvironmentVariableIntValue("HOLOTEXT_SCREENSHOT_DELAY") > 0
                                    ? qEnvironmentVariableIntValue("HOLOTEXT_SCREENSHOT_DELAY") : 5000,
                                w, [w, shot] {
-                                   const bool ok = w->grabWindow().save(shot);
+                                   bool ok = w->grabWindow().save(shot);
+                                   // HOLOTEXT_SCREENSHOT_DESKTOP=out.png also saves the window as composited on
+                                   // screen: frame, title bar and the system backdrop (Mica) included.
+                                   const QString desk = qEnvironmentVariable("HOLOTEXT_SCREENSHOT_DESKTOP");
+                                   if (!desk.isEmpty() && w->screen()) {
+                                       const QRect fg = w->frameGeometry();
+                                       const QRect sg = w->screen()->geometry();
+                                       ok = w->screen()->grabWindow(0, fg.x() - sg.x(), fg.y() - sg.y(), fg.width(), fg.height())
+                                                .save(desk) && ok;
+                                   }
                                    QCoreApplication::exit(ok ? 0 : 3);
                                });
         }

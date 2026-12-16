@@ -63,6 +63,7 @@ $savedShot = $env:HOLOTEXT_SCREENSHOT
 $savedDelay = $env:HOLOTEXT_SCREENSHOT_DELAY
 try {
     $env:HOLOTEXT_SCREENSHOT = $shot
+    $env:HOLOTEXT_SCREENSHOT_DESKTOP = Join-Path $OutDir 'windows-desktop.png'
     $env:HOLOTEXT_SCREENSHOT_DELAY = '8000'
     $proc = Start-Process -FilePath $exe -ArgumentList @($sample) -PassThru
     Wait-Process -Id $proc.Id -Timeout 120 -ErrorAction SilentlyContinue
