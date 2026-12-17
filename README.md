@@ -72,7 +72,25 @@ On macOS, <kbd>Ctrl</kbd> is <kbd>⌘</kbd>.
 | <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Zoom in / out / reset |
 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Export to PDF |
 | <kbd>Ctrl</kbd>+<kbd>W</kbd> | Close the document (back to the start page) |
-| <kbd>F11</kbd> | Full screen |
+| <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd> (<kbd>⌘</kbd>+<kbd>[</kbd> / <kbd>]</kbd> on macOS) | Back / forward |
+| <kbd>Ctrl</kbd>+<kbd>Home</kbd> (<kbd>⌘</kbd>+<kbd>↑</kbd> on macOS) | Back to the top |
+| <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | Move between the toolbar, the sidebar tabs and lists, and the page |
+| <kbd>F11</kbd> (<kbd>⌃</kbd>+<kbd>⌘</kbd>+<kbd>F</kbd> on macOS) | Full screen |
+
+On macOS every command is also in the menu bar (File, Edit, View, Go), with its shortcut.
+
+## Accessibility
+
+- Every control has a name and a role for screen readers (VoiceOver, Narrator, Orca) and can be reached with the
+  keyboard, with a visible focus ring. The outline and file lists work with the arrow keys, <kbd>Home</kbd>/<kbd>End</kbd>
+  and <kbd>Return</kbd>.
+- Text and controls meet WCAG 2.2 AA contrast in both themes.
+- Follows the system settings: Reduce Motion (no animations, instant scrolling), Increase Contrast (stronger borders and
+  secondary text) and Reduce Transparency (solid window chrome on macOS and Windows).
+- CI checks it on every change: an axe-core audit of the rendered page in both themes (`npm run test:a11y`), a contrast
+  test of the window colors (`npm test`), and the app walking its own accessibility tree on macOS and Windows
+  (`HOLOTEXT_A11Y_CHECK=1 holotext FILE` exits non-zero if a control is unnamed or unreachable by keyboard).
+  Automated checks catch about half of the problems; the rest needs testing with a screen reader.
 
 ## Command line
 

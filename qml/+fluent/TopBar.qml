@@ -45,26 +45,28 @@ Rectangle {
             iconName: "sidebar"
             checkable: true
             checked: root.sidebarOpen
-            tip: "Toggle navigation (Ctrl+B)"
+            tip: "Toggle navigation (" + Core.nativeShortcut("Ctrl+B") + ")"
             onClicked: root.toggleSidebar()
         }
         IconButton {
             iconName: "back"
             enabled: root.canBack
             iconColor: enabled ? Theme.fText : Theme.fTextTertiary
-            tip: (root.backTip || "Back") + " (Alt+Left)"
+            tip: (root.backTip || "Back") + " (" + Core.nativeShortcut(Core.platformMac ? "Ctrl+[" : "Alt+Left") + ")"
+            Accessible.ignored: false
             onClicked: root.goBack()
         }
         IconButton {
             iconName: "forward"
             enabled: root.canForward
             iconColor: enabled ? Theme.fText : Theme.fTextTertiary
-            tip: (root.forwardTip || "Forward") + " (Alt+Right)"
+            tip: (root.forwardTip || "Forward") + " (" + Core.nativeShortcut(Core.platformMac ? "Ctrl+]" : "Alt+Right") + ")"
+            Accessible.ignored: false
             onClicked: root.goForward()
         }
         IconButton {
             iconName: "home"
-            tip: "Start page (Ctrl+W)"
+            tip: "Start page (" + Core.nativeShortcut("Ctrl+W") + ")"
             onClicked: root.home()
         }
 
@@ -85,6 +87,7 @@ Rectangle {
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
+                Accessible.role: Accessible.Heading
             }
             Text {
                 Layout.fillWidth: true
@@ -98,7 +101,7 @@ Rectangle {
 
         IconButton {
             iconName: "search"
-            tip: "Find (Ctrl+F)"
+            tip: "Find (" + Core.nativeShortcut("Ctrl+F") + ")"
             onClicked: root.find()
         }
 
@@ -112,7 +115,7 @@ Rectangle {
 
         IconButton {
             iconName: "zoom_out"
-            tip: "Zoom out (Ctrl+-)"
+            tip: "Zoom out (" + Core.nativeShortcut("Ctrl+-") + ")"
             onClicked: root.zoomOut()
         }
         AbstractButton {
@@ -121,13 +124,13 @@ Rectangle {
             implicitHeight: 36
             padding: 0
             hoverEnabled: true
-            focusPolicy: Qt.NoFocus
+            focusPolicy: Qt.TabFocus
             background: Rectangle {
                 radius: 4
                 color: zoomBtn.down ? Theme.fSubtlePressed : zoomBtn.hovered ? Theme.fSubtle : "transparent"
                 Behavior on color {
                     ColorAnimation {
-                        duration: 83
+                        duration: Theme.reduceMotion ? 0 : 83
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -140,15 +143,39 @@ Rectangle {
                 font.pixelSize: 12
                 color: Theme.fTextSecondary
             }
+            Accessible.role: Accessible.Button
+            Accessible.name: "Reset zoom, " + root.zoomPercent + " percent"
+            Keys.onReturnPressed: zoomBtn.click()
+            Keys.onEnterPressed: zoomBtn.click()
             onClicked: root.zoomReset()
 
+            // WinUI focus visual: 2px outer stroke plus 1px inner stroke.
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -2
+                visible: zoomBtn.visualFocus
+                radius: 6
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.fText
+            }
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                visible: zoomBtn.visualFocus
+                radius: 3
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.fSolidBase
+            }
+
             ToolTip.visible: hovered
-            ToolTip.text: "Reset zoom (Ctrl+0)"
+            ToolTip.text: "Reset zoom (" + Core.nativeShortcut("Ctrl+0") + ")"
             ToolTip.delay: 800
         }
         IconButton {
             iconName: "zoom_in"
-            tip: "Zoom in (Ctrl++)"
+            tip: "Zoom in (" + Core.nativeShortcut("Ctrl++") + ")"
             onClicked: root.zoomIn()
         }
 
@@ -162,18 +189,18 @@ Rectangle {
 
         IconButton {
             iconName: "reload"
-            tip: "Reload (Ctrl+R)"
+            tip: "Reload (" + Core.nativeShortcut("Ctrl+R") + ")"
             onClicked: root.reload()
         }
         IconButton {
             iconName: "pdf"
             visible: root.canExport
-            tip: "Export to PDF (Ctrl+P)"
+            tip: "Export to PDF (" + Core.nativeShortcut("Ctrl+P") + ")"
             onClicked: root.exportPdf()
         }
         IconButton {
             iconName: Theme.dark ? "sun" : "moon"
-            tip: "Switch theme (Ctrl+T)"
+            tip: "Switch theme (" + Core.nativeShortcut("Ctrl+T") + ")"
             onClicked: root.toggleTheme()
         }
 
@@ -189,11 +216,14 @@ Rectangle {
             font.family: Theme.fFont
             implicitHeight: 32
             Layout.alignment: Qt.AlignVCenter
-            focusPolicy: Qt.NoFocus
+            focusPolicy: Qt.TabFocus
+            Accessible.name: "Open file"
+            Keys.onReturnPressed: openBtn.click()
+            Keys.onEnterPressed: openBtn.click()
             onClicked: root.openFile()
 
             ToolTip.visible: hovered
-            ToolTip.text: "Open file (Ctrl+O)"
+            ToolTip.text: "Open file (" + Core.nativeShortcut("Ctrl+O") + ")"
             ToolTip.delay: 800
         }
     }

@@ -10,14 +10,33 @@
 #endif
 
 #include <QGuiApplication>
+#include <QAccessibilityHints>
 #include <QOperatingSystemVersion>
 #include <QPalette>
+#include <QStyleHints>
 
 #include "core.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+
+#include <optional>
+
+namespace {
+
+// HOLOTEXT_<NAME>=1 forces a flag on, =0 forces it off; any other value (or unset) leaves it to the OS.
+std::optional<bool> envOverride(const char* name)
+{
+    const QByteArray value = qgetenv(name);
+    if (value == "1")
+        return true;
+    if (value == "0")
+        return false;
+    return std::nullopt;
+}
+
+} // namespace
 
 CoreObject::CoreObject(QObject* parent)
     : QObject(parent)
@@ -26,6 +45,65 @@ CoreObject::CoreObject(QObject* parent)
     m_webIndexUrl = QUrl::fromLocalFile(dir + "/web/index.html");
     m_showcasePath = dir + "/samples/showcase.md";
     m_appIconUrl = QUrl::fromLocalFile(dir + "/icons/holotext.svg");
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    if (QStyleHints* hints = QGuiApplication::styleHints()) {
+        if (const QAccessibilityHints* a11y = hints->accessibility())
+            connect(a11y, &QAccessibilityHints::contrastPreferenceChanged, this, &CoreObject::accessibilityChanged);
+    }
+#endif
+#ifdef Q_OS_MACOS
+    holotext::observeMacAccessibility([this] { emit accessibilityChanged(); });
+#endif
+}
+
+bool CoreObject::reduceMotion() const
+{
+    if (const auto forced = envOverride("HOLOTEXT_REDUCE_MOTION"))
+        return *forced;
+#if defined(Q_OS_MACOS)
+    return holotext::macReduceMotion();
+#elif defined(Q_OS_WIN)
+    return holotext::winReduceMotion();
+#else
+    return false;
+#endif
+}
+
+bool CoreObject::increaseContrast() const
+{
+    if (const auto forced = envOverride("HOLOTEXT_INCREASE_CONTRAST"))
+        return *forced;
+    bool highContrast = false;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    if (QStyleHints* hints = QGuiApplication::styleHints()) {
+        if (const QAccessibilityHints* a11y = hints->accessibility())
+            highContrast = a11y->contrastPreference() == Qt::ContrastPreference::HighContrast;
+    }
+#endif
+#ifdef Q_OS_MACOS
+    return highContrast || holotext::macIncreaseContrast();
+#else
+    return highContrast;
+#endif
+}
+
+bool CoreObject::reduceTransparency() const
+{
+    if (const auto forced = envOverride("HOLOTEXT_REDUCE_TRANSPARENCY"))
+        return *forced;
+#if defined(Q_OS_MACOS)
+    return holotext::macReduceTransparency();
+#elif defined(Q_OS_WIN)
+    return holotext::winReduceTransparency();
+#else
+    return false;
+#endif
+}
+
+QString CoreObject::nativeShortcut(const QString& portable) const
+{
+    return holotext::core::nativeShortcut(portable);
 }
 
 QUrl CoreObject::webIndexUrl() const

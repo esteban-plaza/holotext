@@ -54,6 +54,8 @@ private slots:
 
     void resourceDir_findsWebIndexFromEnvironment();
 
+    void nativeShortcut_spelledForThePlatform();
+
 private:
     static void writeFile(const QString& path, const QByteArray& data = "x");
     static QString canonicalRoot(const QTemporaryDir& tmp);
@@ -448,6 +450,19 @@ void TestCore::resourceDir_findsWebIndexFromEnvironment()
 
     QCOMPARE(found, QDir::cleanPath(dataDir));
     QVERIFY(QFileInfo::exists(found + "/web/index.html"));
+}
+
+void TestCore::nativeShortcut_spelledForThePlatform()
+{
+#ifdef Q_OS_MACOS
+    const QString ctrlB = nativeShortcut(QStringLiteral("Ctrl+B"));
+    QVERIFY(ctrlB.contains(QString::fromUtf8("⌘")));
+    QVERIFY(ctrlB.contains(QLatin1Char('B')));
+#else
+    QCOMPARE(nativeShortcut(QStringLiteral("Ctrl+B")), QStringLiteral("Ctrl+B"));
+#endif
+    QVERIFY(!nativeShortcut(QStringLiteral("Alt+Left")).isEmpty());
+    QCOMPARE(nativeShortcut(QString()), QString());
 }
 
 QTEST_GUILESS_MAIN(TestCore)

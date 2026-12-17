@@ -163,6 +163,8 @@ Item {
         anchors.fill: parent
         clip: true
         document: pdfDoc
+        Accessible.role: Accessible.Document
+        Accessible.name: "PDF, page " + (root.currentPage + 1) + " of " + root.pageCount
         onCurrentPageChanged: viewTimer.restart()
         onRenderScaleChanged: viewTimer.restart()
     }
@@ -185,11 +187,27 @@ Item {
         opacity: showTop ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
-            NumberAnimation { duration: 160 }
+            NumberAnimation { duration: Theme.reduceMotion ? 0 : 160 }
         }
 
         Accessible.role: Accessible.Button
         Accessible.name: "Back to top"
+        Accessible.onPressAction: view.goToPage(0)
+        activeFocusOnTab: true
+        Keys.onReturnPressed: view.goToPage(0)
+        Keys.onEnterPressed: view.goToPage(0)
+        Keys.onSpacePressed: view.goToPage(0)
+
+        // Keyboard focus ring
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -3
+            visible: topPill.activeFocus
+            radius: 21
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.focusRing
+        }
 
         Row {
             id: topRow

@@ -52,26 +52,28 @@ Rectangle {
             iconName: "sidebar"
             checkable: true
             checked: root.sidebarOpen
-            tip: "Toggle sidebar (Ctrl+B)"
+            tip: "Toggle sidebar (" + Core.nativeShortcut("Ctrl+B") + ")"
             onClicked: root.toggleSidebar()
         }
         IconButton {
             iconName: "back"
             enabled: root.canBack
             opacity: enabled ? 1 : 0.35
-            tip: (root.backTip || "Back") + (Core.platformMac ? " (⌘[)" : " (Alt+←)")
+            tip: (root.backTip || "Back") + " (" + Core.nativeShortcut(Core.platformMac ? "Ctrl+[" : "Alt+Left") + ")"
+            Accessible.ignored: false
             onClicked: root.goBack()
         }
         IconButton {
             iconName: "forward"
             enabled: root.canForward
             opacity: enabled ? 1 : 0.35
-            tip: (root.forwardTip || "Forward") + (Core.platformMac ? " (⌘])" : " (Alt+→)")
+            tip: (root.forwardTip || "Forward") + " (" + Core.nativeShortcut(Core.platformMac ? "Ctrl+]" : "Alt+Right") + ")"
+            Accessible.ignored: false
             onClicked: root.goForward()
         }
         IconButton {
             iconName: "home"
-            tip: "Start page (Ctrl+W)"
+            tip: "Start page (" + Core.nativeShortcut("Ctrl+W") + ")"
             onClicked: root.home()
         }
 
@@ -91,6 +93,7 @@ Rectangle {
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
+                Accessible.role: Accessible.Heading
             }
             Label {
                 Layout.fillWidth: true
@@ -103,7 +106,7 @@ Rectangle {
 
         IconButton {
             iconName: "search"
-            tip: "Find (Ctrl+F)"
+            tip: "Find (" + Core.nativeShortcut("Ctrl+F") + ")"
             onClicked: root.find()
         }
 
@@ -120,7 +123,7 @@ Rectangle {
 
         IconButton {
             iconName: "zoom_out"
-            tip: "Zoom out (Ctrl+-)"
+            tip: "Zoom out (" + Core.nativeShortcut("Ctrl+-") + ")"
             onClicked: root.zoomOut()
         }
         AbstractButton {
@@ -129,7 +132,7 @@ Rectangle {
             implicitHeight: 34
             padding: 0
             hoverEnabled: true
-            focusPolicy: Qt.NoFocus
+            focusPolicy: Qt.TabFocus
             contentItem: Label {
                 text: root.zoomPercent + "%"
                 horizontalAlignment: Text.AlignHCenter
@@ -138,18 +141,33 @@ Rectangle {
                 font.weight: Font.DemiBold
                 color: zoomBtn.hovered ? Theme.textStrong : Theme.muted
             }
+            Accessible.role: Accessible.Button
+            Accessible.name: "Reset zoom, " + root.zoomPercent + " percent"
+            Keys.onReturnPressed: zoomBtn.click()
+            Keys.onEnterPressed: zoomBtn.click()
             onClicked: root.zoomReset()
+
+            // Keyboard focus ring
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -3
+                visible: zoomBtn.visualFocus
+                radius: 10
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.focusRing
+            }
 
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
             }
             ToolTip.visible: hovered
-            ToolTip.text: "Reset zoom (Ctrl+0)"
+            ToolTip.text: "Reset zoom (" + Core.nativeShortcut("Ctrl+0") + ")"
             ToolTip.delay: 600
         }
         IconButton {
             iconName: "zoom_in"
-            tip: "Zoom in (Ctrl++)"
+            tip: "Zoom in (" + Core.nativeShortcut("Ctrl++") + ")"
             onClicked: root.zoomIn()
         }
 
@@ -166,18 +184,18 @@ Rectangle {
 
         IconButton {
             iconName: "reload"
-            tip: "Reload (Ctrl+R)"
+            tip: "Reload (" + Core.nativeShortcut("Ctrl+R") + ")"
             onClicked: root.reload()
         }
         IconButton {
             iconName: "pdf"
             visible: root.canExport
-            tip: "Export to PDF (Ctrl+P)"
+            tip: "Export to PDF (" + Core.nativeShortcut("Ctrl+P") + ")"
             onClicked: root.exportPdf()
         }
         IconButton {
             iconName: Theme.dark ? "sun" : "moon"
-            tip: "Toggle theme (Ctrl+T)"
+            tip: "Toggle theme (" + Core.nativeShortcut("Ctrl+T") + ")"
             onClicked: root.toggleTheme()
         }
 
@@ -192,19 +210,20 @@ Rectangle {
             leftPadding: 14
             rightPadding: 14
             hoverEnabled: true
-            focusPolicy: Qt.NoFocus
+            focusPolicy: Qt.TabFocus
             opacity: hovered ? 0.92 : 1
             background: Rectangle {
                 radius: 8
+                // Darker stops than the accent colors so white text stays at 4.5:1 or better everywhere.
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop {
                         position: 0
-                        color: Theme.accent
+                        color: Theme.dark ? "#6d5dfc" : "#5b4be8"
                     }
                     GradientStop {
                         position: 1
-                        color: Theme.accent2
+                        color: "#0e7490"
                     }
                 }
             }
@@ -222,13 +241,28 @@ Rectangle {
                     font.weight: Font.DemiBold
                 }
             }
+            Accessible.role: Accessible.Button
+            Accessible.name: "Open file"
+            Keys.onReturnPressed: openBtn.click()
+            Keys.onEnterPressed: openBtn.click()
             onClicked: root.openFile()
+
+            // Keyboard focus ring
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -3
+                visible: openBtn.visualFocus
+                radius: 11
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.focusRing
+            }
 
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
             }
             ToolTip.visible: hovered
-            ToolTip.text: "Open file (Ctrl+O)"
+            ToolTip.text: "Open file (" + Core.nativeShortcut("Ctrl+O") + ")"
             ToolTip.delay: 600
         }
     }

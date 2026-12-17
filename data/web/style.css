@@ -27,10 +27,12 @@
   --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
   --scroll-thumb: rgba(255, 255, 255, 0.12);
 
-  --hl-keyword: #c792ea; --hl-string: #a5e075; --hl-number: #f78c6c; --hl-comment: #6b7489;
+  --hl-keyword: #c792ea; --hl-string: #a5e075; --hl-number: #f78c6c; --hl-comment: #747d93;
   --hl-title: #82aaff;   --hl-attr: #ffcb6b;   --hl-built: #89ddff;  --hl-meta: #f07178;
 
   --note: #60a5fa; --tip: #34d399; --important: #a78bfa; --warning: #fbbf24; --caution: #f87171;
+
+  --btn-a: #6f5bff; --btn-b: #0b75e0;
 }
 
 [data-theme="light"] {
@@ -43,7 +45,7 @@
   --border-strong: rgba(15, 23, 42, 0.14);
   --text: #2b3240;
   --text-strong: #0f1420;
-  --muted: #6b7385;
+  --muted: #676f80;
   --accent: #6d5dfc;
   --accent-2: #0891b2;
   --accent-soft: rgba(109, 93, 252, 0.10);
@@ -55,10 +57,12 @@
   --shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.25);
   --scroll-thumb: rgba(15, 23, 42, 0.16);
 
-  --hl-keyword: #8b3fd9; --hl-string: #2f8a3a; --hl-number: #c2410c; --hl-comment: #8b93a3;
+  --hl-keyword: #8b3fd9; --hl-string: #2c8136; --hl-number: #c2410c; --hl-comment: #697284;
   --hl-title: #2563eb;   --hl-attr: #b45309;   --hl-built: #0e7490;  --hl-meta: #be123c;
 
-  --note: #2563eb; --tip: #059669; --important: #7c3aed; --warning: #b45309; --caution: #dc2626;
+  --note: #1759ea; --tip: #047653; --important: #7a36ed; --warning: #a54c08; --caution: #c42020;
+
+  --btn-a: #6d5dfc; --btn-b: #3774d6;
 }
 
 * { box-sizing: border-box; }
@@ -118,9 +122,9 @@ body {
 .markdown-body h4 { font-size: 1.08em; }
 .markdown-body h5, .markdown-body h6 { font-size: .95em; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .markdown-body .anchor {
-  position: absolute; left: -1.1em; padding-right: .3em; opacity: 0; color: var(--accent);
+  position: absolute; left: -1.1em; padding-right: .3em; opacity: 0; color: var(--link);
   text-decoration: none; font-weight: 500; transition: opacity .15s;
-  -webkit-text-fill-color: var(--accent);
+  -webkit-text-fill-color: var(--link);
 }
 .markdown-body :is(h1,h2,h3,h4,h5,h6):hover .anchor { opacity: .8; }
 .markdown-body .flash { animation: flash 1.4s ease; }
@@ -146,7 +150,7 @@ body {
 .markdown-body .task-list-item { list-style: none; margin-left: -1.4em; }
 .markdown-body .task-list-item input {
   appearance: none; width: 1.05em; height: 1.05em; margin: 0 .55em 0 0; vertical-align: -0.15em;
-  border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--surface); position: relative;
+  border: 1.5px solid var(--muted); border-radius: 5px; background: var(--surface); position: relative;
 }
 .markdown-body .task-list-item input:checked { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; }
 .markdown-body .task-list-item input:checked::after {
@@ -268,6 +272,8 @@ body {
 .lb-btn { font: 500 13px "Inter", sans-serif; color: var(--text); background: var(--surface);
   border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
 .lb-btn:hover { border-color: var(--accent); }
+.lb-close { display: inline-grid; place-items: center; padding: 5px 9px; }
+.lb-close svg { width: 16px; height: 16px; }
 .lb-stage { flex: 1; overflow: hidden; cursor: grab; position: relative; }
 .lb-stage:active { cursor: grabbing; }
 .lb-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -320,7 +326,7 @@ body {
   transition: transform .15s, box-shadow .15s, border-color .15s;
 }
 .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
-.btn.primary { border: 0; color: #fff; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, var(--accent-2)));
+.btn.primary { border: 0; color: #fff; background: linear-gradient(135deg, var(--btn-a), var(--btn-b));
   box-shadow: 0 10px 24px -10px var(--accent); }
 .btn.primary:hover { box-shadow: 0 14px 30px -10px var(--accent); }
 .dropzone {
@@ -330,17 +336,18 @@ body {
 .dropzone.over { border-color: var(--accent); background: var(--accent-soft); color: var(--text-strong); }
 .recent { margin-top: 36px; text-align: left; }
 .recent h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 10px 4px; font-weight: 600; }
-.recent-list { display: grid; gap: 6px; }
+.recent-list { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .recent-item {
   display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-radius: 12px; cursor: pointer;
   background: var(--surface); border: 1px solid var(--border); transition: all .15s;
+  width: 100%; font: inherit; color: inherit; text-align: left; appearance: none;
 }
 .recent-item:hover { border-color: var(--accent); transform: translateX(3px); }
 .recent-item .ri-icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--accent); flex: none; }
 .recent-item .ri-icon svg { width: 18px; height: 18px; }
-.recent-item .ri-name { color: var(--text-strong); font-weight: 600; font-size: 14.5px; }
-.recent-item .ri-path { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-item .ri-name { display: block; color: var(--text-strong); font-weight: 600; font-size: 14.5px; }
+.recent-item .ri-path { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-item .ri-text { min-width: 0; flex: 1; }
 .shortcuts { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin-top: 34px; color: var(--muted); font-size: 13px; }
 .shortcuts kbd { font: 500 11.5px "JetBrains Mono", monospace; padding: 2px 6px; border-radius: 5px;
@@ -355,3 +362,24 @@ body {
 
 /* Focus target of "Back to top": no ring on the whole document. */
 #doc:focus { outline: none; }
+
+/* Keyboard focus: a 2px ring in the accent color, drawn outside the element (it follows border-radius). */
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible,
+.recent-item:focus-visible, .lb-btn:focus-visible, .chip-btn:focus-visible, .btn:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+/* Reduced motion: no animations or transitions anywhere; smooth scrolling becomes instant (see app.js). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* Higher contrast: secondary text becomes primary text, borders get more weight, links are underlined. */
+@media (prefers-contrast: more) {
+  :root, [data-theme="dark"] { --muted: var(--text); --border: rgba(255, 255, 255, 0.35); }
+  [data-theme="light"] { --muted: var(--text); --border: rgba(15, 23, 42, 0.35); }
+  .markdown-body a { background-size: 100% 1px; }
+}

@@ -1,3 +1,4 @@
+#include "a11ycheck.h"
 #include "core.h"
 #include "coreobject.h"
 #include "fileopenfilter.h"
@@ -177,6 +178,27 @@ int main(int argc, char* argv[])
                                    }
                                    QCoreApplication::exit(ok ? 0 : 3);
                                });
+        }
+    }
+
+    // Accessibility self-check (CI): HOLOTEXT_A11Y_CHECK=1 walks the window's accessibility tree once the UI has
+    // loaded, prints the problems, and exits 0 when there are none, 1 otherwise.
+    if (qEnvironmentVariable("HOLOTEXT_A11Y_CHECK") == QStringLiteral("1")) {
+        if (auto* w = qobject_cast<QQuickWindow*>(root)) {
+            const int readyMs = qEnvironmentVariableIntValue("HOLOTEXT_SCREENSHOT_DELAY") > 0
+                                    ? qEnvironmentVariableIntValue("HOLOTEXT_SCREENSHOT_DELAY") : 5000;
+            QTimer::singleShot(readyMs, w, [w] {
+                // Open the sidebar so its controls are checked too. The user's saved preference is put back
+                // before exiting, so the check leaves no trace in their settings.
+                const QVariant original = w->property("sidebarOpen");
+                w->setProperty("sidebarOpen", true);
+                QTimer::singleShot(500, w, [w, original] {
+                    QTextStream out(stdout);
+                    const int problems = holotext::runA11yCheck(w, out);
+                    w->setProperty("sidebarOpen", original);
+                    QCoreApplication::exit(problems == 0 ? 0 : 1);
+                });
+            });
         }
     }
 

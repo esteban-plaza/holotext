@@ -2,6 +2,7 @@
 
 #import <AppKit/AppKit.h>
 
+#include <QGuiApplication>
 #include <QQuickWindow>
 
 namespace holotext {
@@ -13,7 +14,7 @@ void prepareMacGlass()
 
 void applyMacGlass(QQuickWindow* window)
 {
-    if (!window)
+    if (!window || QGuiApplication::platformName() == QLatin1String("offscreen"))
         return;
     window->setColor(Qt::transparent);
 
@@ -54,10 +55,38 @@ void applyMacGlass(QQuickWindow* window)
 
 void setMacDarkAppearance(QQuickWindow* window, bool dark)
 {
-    if (!window)
+    // Offscreen has no NSWindow behind winId(); touching it crashes.
+    if (!window || QGuiApplication::platformName() == QLatin1String("offscreen"))
         return;
     NSWindow* nsWindow = reinterpret_cast<NSView*>(window->winId()).window;
     nsWindow.appearance = [NSAppearance appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+}
+
+bool macReduceMotion()
+{
+    return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
+}
+
+bool macReduceTransparency()
+{
+    return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency;
+}
+
+bool macIncreaseContrast()
+{
+    return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
+}
+
+void observeMacAccessibility(std::function<void()> onChange)
+{
+    // The observer token is not kept: the app never stops listening.
+    [NSWorkspace.sharedWorkspace.notificationCenter
+        addObserverForName:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
+                    object:nil
+                     queue:nil
+                usingBlock:^(NSNotification*) {
+                    onChange();
+                }];
 }
 
 } // namespace holotext

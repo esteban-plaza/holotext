@@ -25,6 +25,8 @@ Rectangle {
         { value: stats.minutes, label: "Min read" },
         { value: stats.diagrams, label: "Diagrams" }
     ]
+    // Spoken summary of the stats card: "243 words, 1 minute read, 7 diagrams. Live · watching…"
+    readonly property string statsSpeech: root.statTiles.map(t => root.tileSpeech(t)).join(", ") + ". " + root.liveText
 
     signal headingClicked(string id)
     signal fileClicked(string path)
@@ -39,6 +41,25 @@ Rectangle {
 
     function fmt(v) {
         return v !== undefined ? Number(v).toLocaleString(Qt.locale(), "f", 0) : "–";
+    }
+
+    function tileSpeech(t) {
+        const v = root.fmt(t.value);
+        switch (t.label) {
+        case "Words": return v + " words";
+        case "Min read": return v + (t.value === 1 ? " minute read" : " minutes read");
+        case "Diagrams": return v + " diagrams";
+        case "Pages": return v + " pages";
+        case "Page": return "page " + v;
+        default: return v + " " + t.label.toLowerCase();
+        }
+    }
+
+    function selectTab(i) {
+        if (i < 0 || i > 1)
+            return;
+        root.tab = i;
+        tabRepeater.itemAt(i).forceActiveFocus();
     }
 
     clip: true
@@ -106,6 +127,7 @@ Rectangle {
                 spacing: 0
 
                 Repeater {
+                    id: tabRepeater
                     model: ["Outline", "Files"]
 
                     AbstractButton {
@@ -119,13 +141,13 @@ Rectangle {
                         leftPadding: 12
                         rightPadding: 12
                         hoverEnabled: true
-                        focusPolicy: Qt.NoFocus
+                        focusPolicy: Qt.TabFocus
                         background: Rectangle {
                             radius: 4
                             color: tabBtn.down ? Theme.fSubtlePressed : tabBtn.hovered ? Theme.fSubtle : "transparent"
                             Behavior on color {
                                 ColorAnimation {
-                                    duration: 83
+                                    duration: Theme.reduceMotion ? 0 : 83
                                     easing.type: Easing.OutCubic
                                 }
                             }
@@ -149,7 +171,35 @@ Rectangle {
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }
+                        Accessible.role: Accessible.PageTab
+                        Accessible.name: tabBtn.modelData
+                        Accessible.checkable: true
+                        Accessible.checked: tabBtn.selected
+                        Keys.onReturnPressed: tabBtn.click()
+                        Keys.onEnterPressed: tabBtn.click()
+                        Keys.onLeftPressed: root.selectTab(tabBtn.index - 1)
+                        Keys.onRightPressed: root.selectTab(tabBtn.index + 1)
                         onClicked: root.tab = index
+
+                        // WinUI focus visual: 2px outer stroke plus 1px inner stroke.
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -2
+                            visible: tabBtn.visualFocus
+                            radius: 6
+                            color: "transparent"
+                            border.width: 2
+                            border.color: Theme.fText
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            visible: tabBtn.visualFocus
+                            radius: 3
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.fSolidBase
+                        }
                     }
                 }
             }
@@ -172,6 +222,7 @@ Rectangle {
                         font.weight: Font.DemiBold
                         leftPadding: 12
                         bottomPadding: 4
+                        Accessible.role: Accessible.Heading
                     }
 
                     ListView {
@@ -183,6 +234,31 @@ Rectangle {
                         boundsBehavior: Flickable.StopAtBounds
                         model: root.outline
                         spacing: 2
+                        activeFocusOnTab: true
+                        keyNavigationEnabled: true
+                        Accessible.role: Accessible.List
+                        Accessible.name: "Outline"
+                        Keys.onReturnPressed: {
+                            if (currentIndex >= 0)
+                                root.headingClicked(root.outline[currentIndex].id);
+                        }
+                        Keys.onEnterPressed: {
+                            if (currentIndex >= 0)
+                                root.headingClicked(root.outline[currentIndex].id);
+                        }
+                        Keys.onSpacePressed: {
+                            if (currentIndex >= 0)
+                                root.headingClicked(root.outline[currentIndex].id);
+                        }
+                        Keys.onPressed: function (event) {
+                            if (event.key === Qt.Key_Home)
+                                currentIndex = 0;
+                            else if (event.key === Qt.Key_End)
+                                currentIndex = count - 1;
+                            else
+                                return;
+                            event.accepted = true;
+                        }
                         ScrollBar.vertical: ScrollBar {}
 
                         delegate: AbstractButton {
@@ -197,13 +273,16 @@ Rectangle {
                             ToolTip.text: ob.modelData.text
                             ToolTip.delay: 800
                             ToolTip.visible: ob.hovered
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: ob.modelData.text
+                            Accessible.description: "Level " + ob.modelData.depth
 
                             background: Rectangle {
                                 radius: 4
                                 color: ob.active ? Theme.fSubtle : ob.down ? Theme.fSubtlePressed : ob.hovered ? Theme.fSubtle : "transparent"
                                 Behavior on color {
                                     ColorAnimation {
-                                        duration: 83
+                                        duration: Theme.reduceMotion ? 0 : 83
                                         easing.type: Easing.OutCubic
                                     }
                                 }
@@ -216,6 +295,23 @@ Rectangle {
                                     radius: 1.5
                                     color: Theme.fAccent
                                     visible: ob.active
+                                }
+                                // Current row of a focused list: WinUI focus visual
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 4
+                                    color: "transparent"
+                                    border.width: 2
+                                    border.color: Theme.fText
+                                    visible: outlineList.activeFocus && ob.ListView.isCurrentItem
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: 1
+                                        radius: 2
+                                        color: "transparent"
+                                        border.width: 1
+                                        border.color: Theme.fSolidBase
+                                    }
                                 }
                             }
 
@@ -261,6 +357,7 @@ Rectangle {
                         font.weight: Font.DemiBold
                         leftPadding: 12
                         bottomPadding: 4
+                        Accessible.role: Accessible.Heading
                     }
 
                     ListView {
@@ -271,6 +368,31 @@ Rectangle {
                         boundsBehavior: Flickable.StopAtBounds
                         model: root.files
                         spacing: 2
+                        activeFocusOnTab: true
+                        keyNavigationEnabled: true
+                        Accessible.role: Accessible.List
+                        Accessible.name: "Files"
+                        Keys.onReturnPressed: {
+                            if (currentIndex >= 0)
+                                root.fileClicked(root.files[currentIndex].path);
+                        }
+                        Keys.onEnterPressed: {
+                            if (currentIndex >= 0)
+                                root.fileClicked(root.files[currentIndex].path);
+                        }
+                        Keys.onSpacePressed: {
+                            if (currentIndex >= 0)
+                                root.fileClicked(root.files[currentIndex].path);
+                        }
+                        Keys.onPressed: function (event) {
+                            if (event.key === Qt.Key_Home)
+                                currentIndex = 0;
+                            else if (event.key === Qt.Key_End)
+                                currentIndex = count - 1;
+                            else
+                                return;
+                            event.accepted = true;
+                        }
                         ScrollBar.vertical: ScrollBar {}
 
                         delegate: AbstractButton {
@@ -285,13 +407,15 @@ Rectangle {
                             ToolTip.text: fb.modelData.path
                             ToolTip.delay: 800
                             ToolTip.visible: fb.hovered
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: fb.modelData.name
 
                             background: Rectangle {
                                 radius: 4
                                 color: fb.active ? Theme.fSubtle : fb.down ? Theme.fSubtlePressed : fb.hovered ? Theme.fSubtle : "transparent"
                                 Behavior on color {
                                     ColorAnimation {
-                                        duration: 83
+                                        duration: Theme.reduceMotion ? 0 : 83
                                         easing.type: Easing.OutCubic
                                     }
                                 }
@@ -303,6 +427,23 @@ Rectangle {
                                     radius: 1.5
                                     color: Theme.fAccent
                                     visible: fb.active
+                                }
+                                // Current row of a focused list: WinUI focus visual
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 4
+                                    color: "transparent"
+                                    border.width: 2
+                                    border.color: Theme.fText
+                                    visible: fileList.activeFocus && fb.ListView.isCurrentItem
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: 1
+                                        radius: 2
+                                        color: "transparent"
+                                        border.width: 1
+                                        border.color: Theme.fSolidBase
+                                    }
                                 }
                             }
 
@@ -333,7 +474,7 @@ Rectangle {
                 }
             }
 
-            // Stats card
+            // Stats card: one spoken summary instead of its separate labels.
             Rectangle {
                 Layout.fillWidth: true
                 Layout.margins: 4
@@ -342,6 +483,8 @@ Rectangle {
                 color: Theme.fCard
                 border.width: 1
                 border.color: Theme.fCardStroke
+                Accessible.role: Accessible.StaticText
+                Accessible.name: root.statsSpeech
 
                 ColumnLayout {
                     id: statsCol
@@ -367,12 +510,14 @@ Rectangle {
                                     font.pixelSize: 20
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
+                                    Accessible.ignored: true
                                 }
                                 Label {
                                     text: tile.modelData.label
                                     color: Theme.fTextSecondary
                                     font.family: Theme.fFont
                                     font.pixelSize: 12
+                                    Accessible.ignored: true
                                 }
                             }
                         }
@@ -387,6 +532,7 @@ Rectangle {
                             Layout.preferredHeight: 8
                             radius: 4
                             color: root.live ? Theme.live : Theme.fTextTertiary
+                            Accessible.ignored: true
                         }
                         Label {
                             Layout.fillWidth: true
@@ -395,6 +541,7 @@ Rectangle {
                             font.family: Theme.fFont
                             font.pixelSize: 12
                             elide: Text.ElideRight
+                            Accessible.ignored: true
                         }
                     }
                 }

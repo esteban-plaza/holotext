@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 class QQuickWindow;
 
 namespace holotext {
@@ -13,5 +15,12 @@ void applyMacGlass(QQuickWindow* window);
 
 // Makes the window material follow the app theme instead of the system appearance.
 void setMacDarkAppearance(QQuickWindow* window, bool dark);
+
+// System accessibility display options (System Settings > Accessibility > Display), read now.
+bool macReduceMotion();
+bool macReduceTransparency();
+bool macIncreaseContrast();
+// Calls onChange whenever those options change. The observer lives as long as the app.
+void observeMacAccessibility(std::function<void()> onChange);
 
 } // namespace holotext

@@ -7,23 +7,31 @@ QtObject {
     property string name: "dark"
     readonly property bool dark: name !== "light"
     // Translucent chrome over a native backdrop: macOS vibrancy / Liquid Glass, Windows 11 Mica.
-    readonly property bool glass: Core.platformGlass
+    // With Reduce Transparency the chrome is solid.
+    readonly property bool glass: Core.platformGlass && !Core.reduceTransparency
     // Windows: Fluent (WinUI 3) chrome, from the qml/+fluent/ components.
     readonly property bool fluent: Core.fluent
+    // Accessibility: the chrome skips its animations under Reduce Motion, and strengthens
+    // its borders and secondary text under Increase Contrast.
+    readonly property bool reduceMotion: Core.reduceMotion
+    readonly property bool increaseContrast: Core.increaseContrast
 
     readonly property color bg: dark ? "#0e1118" : "#f7f7fa"
     readonly property color sidebar: dark ? "#0b0e14" : "#eff0f5"
     readonly property color surface: dark ? "#151a24" : "#ffffff"
     readonly property color surface2: dark ? "#1b2130" : "#e8e9f0"
-    readonly property color border: fluent ? fDivider : dark ? "#1f2533" : "#e1e3ec"
+    readonly property color border: increaseContrast ? (dark ? "#646e88" : "#7c8396") : fluent ? fDivider : dark ? "#1f2533" : "#e1e3ec"
     readonly property color text: dark ? "#c9cfdb" : "#3a4150"
     readonly property color textStrong: dark ? "#f4f6fb" : "#0f1420"
-    readonly property color muted: dark ? "#7a8397" : "#6b7385"
+    // WCAG AA (4.5:1) on bg, sidebar, surface and surface2 of each theme.
+    readonly property color muted: increaseContrast ? text : dark ? "#7f889c" : "#5f6878"
     readonly property color accent: dark ? "#8b7bff" : "#6d5dfc"
     readonly property color accent2: dark ? "#22d3ee" : "#0891b2"
     readonly property color accentSoft: dark ? "#298b7bff" : "#1f6d5dfc"
     readonly property color hover: dark ? "#0dffffff" : "#0d0f172a"
     readonly property color live: dark ? "#34d399" : "#059669"
+    // Keyboard focus ring (3:1 or better on every chrome background).
+    readonly property color focusRing: dark ? "#a99dff" : "#5b4be8"
 
     // Glass chrome, used only when glass is true. Fluent draws straight on Mica.
     readonly property color chromeBg: fluent ? "transparent" : dark ? "#990e1118" : "#b3f7f7fa"

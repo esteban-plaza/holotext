@@ -17,4 +17,10 @@ void applyWinMica(QQuickWindow* window);
 // Dark or light title bar and Mica tint, following the app theme.
 void setWinDarkMode(QQuickWindow* window, bool dark);
 
+// System accessibility settings, read on each call.
+// Animation effects off in Settings > Accessibility > Visual effects.
+bool winReduceMotion();
+// Transparency effects off in Settings > Personalization > Colors.
+bool winReduceTransparency();
+
 } // namespace holotext

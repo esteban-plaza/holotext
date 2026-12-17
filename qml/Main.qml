@@ -26,6 +26,15 @@ ApplicationWindow {
     property string pdfRestoreTheme: ""
     readonly property bool pdfMode: doc.kind === "pdf"
     property var pendingRestore: null
+    // State the macOS menu bar (MacMenuBar.qml) reads.
+    readonly property bool hasDocument: doc.hasDocument
+    readonly property bool findOpen: findBar.visible
+    readonly property bool canBack: history.canBack
+    readonly property bool canForward: history.canForward
+    readonly property bool fullScreen: visibility === Window.FullScreen
+    property alias sidebarOpen: settings.sidebarOpen
+    // On macOS the menu bar owns the main shortcuts; the Shortcuts below keep only the extra keys there.
+    readonly property bool menuKeys: Core.platformMac && Qt.platform.pluginName !== "offscreen"
 
     History {
         id: history
@@ -72,7 +81,15 @@ ApplicationWindow {
         WebChannel.id: "bridge"
     }
 
+    Component {
+        id: macMenuBar
+        MacMenuBar {}
+    }
+
     Component.onCompleted: {
+        // No native menus without a real window system (offscreen CI runs).
+        if (Core.platformMac && Qt.platform.pluginName !== "offscreen")
+            macMenuBar.createObject(win, { win: win });
         Core.setWindowDark(win, Theme.dark);
         if (startTheme)
             settings.theme = startTheme;
@@ -214,6 +231,30 @@ ApplicationWindow {
 
     function openFind() {
         findBar.openBar();
+    }
+
+    function findAgain(backward) {
+        if (findBar.visible)
+            findBar.search(findBar.text, backward);
+    }
+
+    function openFile() {
+        openDialog.open();
+    }
+
+    function reload() {
+        doc.reload(true);
+    }
+
+    function toggleFullScreen() {
+        visibility = (visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen;
+    }
+
+    function scrollToTop() {
+        if (pdfMode)
+            pdfPane.restoreView({ page: 0 });
+        else
+            js("holotext.scrollToTop()");
     }
 
     function exportPdf() {
@@ -561,16 +602,17 @@ ApplicationWindow {
 
     Shortcut {
         sequence: "Ctrl+O"
+        enabled: !win.menuKeys
         context: Qt.WindowShortcut
         onActivated: openDialog.open()
     }
     Shortcut {
-        sequences: ["Ctrl+R", "F5"]
+        sequences: win.menuKeys ? ["F5"] : ["Ctrl+R", "F5"]
         context: Qt.WindowShortcut
         onActivated: doc.reload(true)
     }
     Shortcut {
-        sequences: ["Ctrl+F", "/"]
+        sequences: win.menuKeys ? ["/"] : ["Ctrl+F", "/"]
         context: Qt.WindowShortcut
         onActivated: win.openFind()
     }
@@ -588,48 +630,54 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+T"
+        enabled: !win.menuKeys
         context: Qt.WindowShortcut
         onActivated: win.toggleTheme()
     }
     Shortcut {
         sequence: "Ctrl+B"
+        enabled: !win.menuKeys
         context: Qt.WindowShortcut
         onActivated: win.toggleSidebar()
     }
     Shortcut {
-        sequences: ["Ctrl++", "Ctrl+="]
+        sequences: win.menuKeys ? ["Ctrl+="] : ["Ctrl++", "Ctrl+="]
         context: Qt.WindowShortcut
         onActivated: win.zoom(1)
     }
     Shortcut {
         sequence: "Ctrl+-"
+        enabled: !win.menuKeys
         context: Qt.WindowShortcut
         onActivated: win.zoom(-1)
     }
     Shortcut {
         sequence: "Ctrl+0"
+        enabled: !win.menuKeys
         context: Qt.WindowShortcut
         onActivated: win.zoom(0)
     }
     Shortcut {
         sequence: "Ctrl+P"
+        enabled: !win.menuKeys
         context: Qt.WindowShortcut
         onActivated: win.exportPdf()
     }
     Shortcut {
         sequence: "Ctrl+W"
+        enabled: !win.menuKeys
         context: Qt.WindowShortcut
         onActivated: win.goHome()
     }
     Shortcut {
         // Explicit keys only: StandardKey.Back/Forward overlap these on some platforms, and a repeated
         // sequence makes Qt treat the shortcut as ambiguous and ignore it.
-        sequences: Core.platformMac ? ["Ctrl+[", "Alt+Left"] : ["Alt+Left"]
+        sequences: ["Alt+Left"]   // macOS: ⌘[ is in the Go menu
         context: Qt.WindowShortcut
         onActivated: win.goBack()
     }
     Shortcut {
-        sequences: Core.platformMac ? ["Ctrl+]", "Alt+Right"] : ["Alt+Right"]
+        sequences: ["Alt+Right"]  // macOS: ⌘] is in the Go menu
         context: Qt.WindowShortcut
         onActivated: win.goForward()
     }
@@ -641,12 +689,19 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+Q"
+        enabled: !win.menuKeys
         context: Qt.WindowShortcut
         onActivated: Qt.quit()
     }
     Shortcut {
+        sequence: "Ctrl+Home"   // macOS: ⌘↑ is in the Go menu
+        enabled: !win.menuKeys
+        context: Qt.WindowShortcut
+        onActivated: win.scrollToTop()
+    }
+    Shortcut {
         sequence: "F11"
         context: Qt.WindowShortcut
-        onActivated: win.visibility = (win.visibility === Window.FullScreen) ? Window.Windowed : Window.FullScreen
+        onActivated: win.toggleFullScreen()
     }
 }

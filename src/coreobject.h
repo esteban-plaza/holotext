@@ -22,6 +22,11 @@ class CoreObject : public QObject
     Q_PROPERTY(bool fluent READ fluent CONSTANT)
     Q_PROPERTY(QColor systemAccent READ systemAccent CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
+    // OS accessibility settings. HOLOTEXT_REDUCE_MOTION, HOLOTEXT_INCREASE_CONTRAST and
+    // HOLOTEXT_REDUCE_TRANSPARENCY override them for tests: "1" forces on, "0" forces off.
+    Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY accessibilityChanged)
+    Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY accessibilityChanged)
+    Q_PROPERTY(bool reduceTransparency READ reduceTransparency NOTIFY accessibilityChanged)
 
 public:
     explicit CoreObject(QObject* parent = nullptr);
@@ -38,6 +43,12 @@ public:
     QColor systemAccent() const;
     QString version() const;
 
+    bool reduceMotion() const;
+    bool increaseContrast() const;
+    bool reduceTransparency() const;
+
+    // Shortcut spelled for this platform, e.g. "⌘B" on macOS, "Ctrl+B" elsewhere.
+    Q_INVOKABLE QString nativeShortcut(const QString& portable) const;
     Q_INVOKABLE double nextZoom(double current, int direction) const;
     Q_INVOKABLE QString displayDir(const QString& folder) const;
     Q_INVOKABLE QVariantList outlineDepths(const QVariantList& levels) const;
@@ -47,6 +58,9 @@ public:
     Q_INVOKABLE QString withSuffix(const QString& path, const QString& suffix) const;
     // macOS: the native window material follows the app theme. No-op elsewhere.
     Q_INVOKABLE void setWindowDark(QObject* window, bool dark) const;
+
+signals:
+    void accessibilityChanged();
 
 private:
     QUrl m_webIndexUrl;

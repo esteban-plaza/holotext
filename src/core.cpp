@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QKeySequence>
 
 #include <algorithm>
 
@@ -326,6 +327,13 @@ QString resourceDir()
             return QDir::cleanPath(candidate);
     }
     return {};
+}
+
+QString nativeShortcut(const QString& portable)
+{
+    if (portable.isEmpty())
+        return {};
+    return QKeySequence(portable).toString(QKeySequence::NativeText);
 }
 
 }  // namespace holotext::core

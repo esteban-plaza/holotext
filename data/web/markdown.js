@@ -91,7 +91,7 @@
   });
   const defaultHeadingOpen = md.renderer.rules.heading_open || ((t, i, o, e, s) => s.renderToken(t, i, o));
   md.renderer.rules.heading_open = (tokens, idx, opts, env, self) =>
-    defaultHeadingOpen(tokens, idx, opts, env, self) + `<a class="anchor" href="#${tokens[idx].attrGet("id")}" aria-hidden="true">#</a>`;
+    defaultHeadingOpen(tokens, idx, opts, env, self) + `<a class="anchor" href="#${tokens[idx].attrGet("id")}" tabindex="-1" aria-hidden="true">#</a>`;
 
   // GitHub alerts: > [!NOTE] … becomes a titled callout blockquote.
   md.core.ruler.push("callouts", (state) => {
@@ -124,16 +124,16 @@
       return `<div class="mermaid-card zoomable">
         <div class="code-head"><span class="mermaid-badge">${ICONS.diagram}<span class="code-lang">Mermaid</span></span>
         <span class="spacer"></span>
-        <button class="chip-btn" data-act="mm-source">Source</button>
-        <button class="chip-btn" data-act="mm-copy">Copy SVG</button>
-        <button class="chip-btn" data-act="mm-expand">Expand</button></div>
+        <button class="chip-btn" data-act="mm-source" aria-label="Copy diagram source">Source</button>
+        <button class="chip-btn" data-act="mm-copy" aria-label="Copy SVG diagram">Copy SVG</button>
+        <button class="chip-btn" data-act="mm-expand" aria-label="Expand diagram">Expand</button></div>
         <div class="mermaid-body loading" data-src="${escapeHtml(tok.content)}"></div></div>`;
     }
     const body = opts.highlight(tok.content, lang) || escapeHtml(tok.content);
     const label = lang ? escapeHtml(lang) : "text";
     return `<div class="code-card"><div class="code-head"><span class="code-dots"><i></i><i></i><i></i></span>
       <span class="code-lang">${label}</span><span class="spacer"></span>
-      <button class="chip-btn" data-act="copy">Copy</button></div>
+      <button class="chip-btn" data-act="copy" aria-label="Copy code">Copy</button></div>
       <pre><code class="hljs language-${label}">${body}</code></pre></div>`;
   };
 
@@ -141,10 +141,19 @@
   md.renderer.rules.table_open = () => '<div class="table-wrap"><table>';
   md.renderer.rules.table_close = () => "</table></div>";
 
+  // Task-list boxes are read-only; each gets the text of its item as its accessible name.
+  function labelTaskBoxes(html) {
+    return html.replace(/<input class="task-list-item-checkbox"([^>]*)>([\s\S]*?)<\/label>/g, (_, attrs, inner) => {
+      const text = inner.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+      return `<input class="task-list-item-checkbox"${attrs} aria-label="${escapeHtml(text)}">${inner}</label>`;
+    });
+  }
+
   function render(source) {
     const text = stripFrontMatter(source);
     const env = { headings: [], diagrams: 0 };
-    const html = md.render(text, env);
+    const html = labelTaskBoxes(md.render(text, env));
     const words = countWords(text);
     return {
       html,

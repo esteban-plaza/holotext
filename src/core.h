@@ -31,6 +31,8 @@ bool isPdfSuffix(const QString& suffix);
 QStringList pushRecent(const QStringList& recents, const QString& path, int limit = kMaxRecents);
 // Folder path with the home directory shortened to "~".
 QString displayDir(const QString& folder, const QString& home);
+// Shortcut as this platform spells it: "⌘B" on macOS, "Ctrl+B" elsewhere. Empty in, empty out.
+QString nativeShortcut(const QString& portable);
 // Absolute paths of the listed Markdown and PDF files in folder, sorted by name; empty on error.
 QStringList listMarkdownFiles(const QString& folder);
 

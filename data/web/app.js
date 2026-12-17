@@ -30,8 +30,15 @@
   });
   const escapeHtml = renderer.escapeHtml;
 
+  // #toast is the page's one live region (role=status). A message is set in it even when nothing is shown,
+  // so screen readers announce it; clearing first lets a repeated message be announced again.
+  function announce(msg) {
+    toastEl.textContent = "";
+    requestAnimationFrame(() => { toastEl.textContent = msg; });
+  }
+
   function toast(msg) {
-    toastEl.textContent = msg;
+    announce(msg);
     toastEl.classList.add("show");
     clearTimeout(toast._t);
     toast._t = setTimeout(() => toastEl.classList.remove("show"), 1600);
@@ -40,6 +47,20 @@
   /* ───────────── Mermaid ───────────── */
 
   function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  // "flowchart" → "Flowchart diagram", "sequenceDiagram" → "Sequence diagram"; anything else → "Diagram".
+  function diagramLabel(src) {
+    const m = /^\s*([A-Za-z]+)/.exec(src);
+    const word = m ? m[1].replace(/Diagram$/i, "") : "";
+    if (!word) return "Diagram";
+    const words = word.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+    return words[0].toUpperCase() + words.slice(1) + " diagram";
+  }
+
+  function markDiagram(body, src) {
+    body.setAttribute("role", "img");
+    body.setAttribute("aria-label", diagramLabel(src));
+  }
 
   function configureMermaid() {
     const dark = theme === "dark";
@@ -146,6 +167,7 @@
         cacheSvg(key, hit);
         body.innerHTML = hit.svg;
         hit.bindFunctions && hit.bindFunctions(body);
+        markDiagram(body, src);
         body.classList.remove("loading");
         continue;
       }
@@ -156,6 +178,7 @@
         cacheSvg(key, { svg, bindFunctions });
         body.innerHTML = svg;
         bindFunctions && bindFunctions(body);
+        markDiagram(body, src);
       } catch (err) {
         if (gen !== generation) return;
         body.innerHTML = `<div class="mermaid-error">⚠ ${escapeHtml(String(err && err.message || err))}</div>`;
@@ -184,18 +207,27 @@
     lb.y = (sh - h * lb.s) / 2;
     lbApply();
   }
-  function openLightbox(svgEl) {
+  // The button that opened the lightbox gets focus back when it closes.
+  let lbOpener = null;
+  function openLightbox(svgEl, opener) {
     lb.canvas.innerHTML = "";
     const clone = svgEl.cloneNode(true);
     const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
     if (vb && vb.width) { clone.setAttribute("width", vb.width); clone.setAttribute("height", vb.height); }
     clone.style.maxWidth = "none";
     lb.canvas.appendChild(clone);
+    lbOpener = opener || null;
     lb.el.hidden = false;
     lb.s = 1; lb.x = 0; lb.y = 0; lbApply();
+    lb.el.querySelector(".lb-close").focus();
     requestAnimationFrame(lbFit);
   }
-  function closeLightbox() { lb.el.hidden = true; lb.canvas.innerHTML = ""; }
+  function closeLightbox() {
+    const wasOpen = !lb.el.hidden;
+    lb.el.hidden = true; lb.canvas.innerHTML = "";
+    if (wasOpen && lbOpener && lbOpener.isConnected) lbOpener.focus();
+    lbOpener = null;
+  }
   lb.stage.addEventListener("wheel", (e) => {
     e.preventDefault();
     const r = lb.stage.getBoundingClientRect();
@@ -215,7 +247,18 @@
     if (act === "close") closeLightbox();
     if (act === "reset") lbFit();
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !lb.el.hidden) closeLightbox(); });
+  // While the lightbox is open, Tab stays inside it and Escape closes it.
+  document.addEventListener("keydown", (e) => {
+    if (lb.el.hidden) return;
+    if (e.key === "Escape") return closeLightbox();
+    if (e.key !== "Tab") return;
+    const buttons = lb.el.querySelectorAll("button");
+    const first = buttons[0], last = buttons[buttons.length - 1];
+    const active = document.activeElement;
+    const outside = !lb.el.contains(active);
+    if (e.shiftKey && (active === first || outside)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (active === last || outside)) { e.preventDefault(); first.focus(); }
+  });
 
   /* ───────────── Interaction ───────────── */
 
@@ -225,6 +268,7 @@
     if (btn) {
       const old = btn.textContent;
       btn.textContent = "Copied ✓"; btn.classList.add("ok");
+      announce("Copied");
       setTimeout(() => { btn.textContent = old; btn.classList.remove("ok"); }, 1300);
     } else toast(label || "Copied");
   }
@@ -242,7 +286,7 @@
       if (act === "mm-source") return copyText(card.querySelector(".mermaid-body").dataset.src, btn);
       if (act === "mm-expand") {
         const svg = card.querySelector(".mermaid-body svg");
-        return svg && openLightbox(svg);
+        return svg && openLightbox(svg, btn);
       }
       if (act === "open" && bridge) return bridge.requestOpen();
       if (act === "sample" && bridge) return bridge.openSample();
@@ -252,7 +296,9 @@
     if (recent && bridge) return bridge.openPath(recent.dataset.path);
 
     const body = e.target.closest(".mermaid-card.zoomable .mermaid-body");
-    if (body && body.querySelector("svg")) return openLightbox(body.querySelector("svg"));
+    if (body && body.querySelector("svg")) {
+      return openLightbox(body.querySelector("svg"), body.closest(".mermaid-card").querySelector('[data-act="mm-expand"]'));
+    }
 
     const a = e.target.closest("a[href]");
     if (!a) return;
@@ -270,7 +316,7 @@
   function scrollToHeading(id) {
     const el = document.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
     el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
   }
 
@@ -424,19 +470,20 @@
         const name = p.split("/").pop();
         const dir = p.slice(0, p.length - name.length - 1).replace(/^\/(home|Users)\/[^/]+/, "~");
         const icon = /\.pdf$/i.test(p) ? ICONS.pdf : ICONS.doc;
-        return `<div class="recent-item" data-path="${escapeHtml(p)}"><div class="ri-icon">${icon}</div>
-          <div class="ri-text"><div class="ri-name">${escapeHtml(name)}</div><div class="ri-path">${escapeHtml(dir)}</div></div></div>`;
+        return `<li><button type="button" class="recent-item" data-path="${escapeHtml(p)}" aria-label="${escapeHtml(name + ", " + dir)}">
+          <span class="ri-icon" aria-hidden="true">${icon}</span>
+          <span class="ri-text"><span class="ri-name">${escapeHtml(name)}</span><span class="ri-path">${escapeHtml(dir)}</span></span></button></li>`;
       }).join("");
       welcomeEl.innerHTML = `
-        <div class="hero-logo">${ICONS.logo}</div>
-        <h1 class="hero-title">Markdown, beautifully.</h1>
+        <div class="hero-logo" aria-hidden="true">${ICONS.logo}</div>
+        <h1 class="hero-title" id="welcome-title">Markdown, beautifully.</h1>
         <p class="hero-sub">Open a document to read it with live reload, syntax highlighting, math and Mermaid diagrams — or open a PDF.</p>
         <div class="hero-actions">
           <button class="btn primary" data-act="open">Open a file…</button>
           <button class="btn" data-act="sample">View the showcase</button>
         </div>
         <div class="dropzone">Drop a <b>.md</b> or <b>.pdf</b> file anywhere in this window</div>
-        ${items ? `<div class="recent"><h3>Recent</h3><div class="recent-list">${items}</div></div>` : ""}
+        ${items ? `<div class="recent"><h3>Recent</h3><ul class="recent-list">${items}</ul></div>` : ""}
         <div class="shortcuts">
           <span><kbd>${mod}</kbd> <kbd>O</kbd> Open</span>
           <span><kbd>${mod}</kbd> <kbd>F</kbd> Find</span>

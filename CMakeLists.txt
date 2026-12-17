@@ -17,9 +17,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(HOLOTEXT_BUILD_TESTS "Build unit tests" ON)
 
-# ── Logic shared by the app and the tests (QtCore only) ──
+# ── Logic shared by the app and the tests (QtCore, plus QKeySequence from QtGui) ──
 add_library(holotext_core STATIC src/core.cpp src/core.h)
-target_link_libraries(holotext_core PUBLIC Qt6::Core)
+target_link_libraries(holotext_core PUBLIC Qt6::Core Qt6::Gui)
 target_include_directories(holotext_core PUBLIC src)
 # Lets a build tree run without installing: data/ is found next to the sources.
 target_compile_definitions(holotext_core PRIVATE HOLOTEXT_SOURCE_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
@@ -28,6 +28,8 @@ qt_add_executable(holotext MACOSX_BUNDLE
     src/main.cpp
     src/fileopenfilter.h
     src/navbuttonfilter.h
+    src/a11ycheck.h
+    src/a11ycheck.cpp
 )
 target_compile_definitions(holotext PRIVATE
     HOLOTEXT_VERSION="${PROJECT_VERSION}"
@@ -53,6 +55,7 @@ qt_add_qml_module(holotext
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/MacMenuBar.qml
         qml/Theme.qml
         qml/Icon.qml
         qml/IconButton.qml

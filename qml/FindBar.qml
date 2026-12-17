@@ -10,6 +10,13 @@ Rectangle {
 
     property string countText: ""
     property alias text: field.text
+    // Spoken form of countText: "3 of 12 matches" or "No matches"
+    readonly property string countSpeech: {
+        const m = /^(\d+)\/(\d+)$/.exec(root.countText);
+        if (m)
+            return m[1] + " of " + m[2] + " matches";
+        return root.countText === "" ? "" : "No matches";
+    }
 
     signal search(string text, bool backward)
     signal closed
@@ -67,6 +74,8 @@ Rectangle {
             font.pixelSize: 13
             selectionColor: Theme.accent
             selectedTextColor: "white"
+            Accessible.role: Accessible.EditableText
+            Accessible.name: "Find in document"
 
             onTextChanged: root.search(text, false)
             Keys.onReturnPressed: function (event) {
@@ -84,6 +93,8 @@ Rectangle {
             color: Theme.muted
             font.pixelSize: 12
             horizontalAlignment: Text.AlignRight
+            Accessible.role: Accessible.StaticText
+            Accessible.name: root.countSpeech
         }
 
         IconButton {
@@ -91,7 +102,8 @@ Rectangle {
             iconSize: 16
             implicitWidth: 30
             implicitHeight: 30
-            tip: "Previous (Shift+Enter)"
+            tip: "Previous (" + Core.nativeShortcut("Shift+Enter") + ")"
+            accessibleName: "Previous match"
             onClicked: root.search(field.text, true)
         }
         IconButton {
@@ -99,7 +111,8 @@ Rectangle {
             iconSize: 16
             implicitWidth: 30
             implicitHeight: 30
-            tip: "Next (Enter)"
+            tip: "Next (" + Core.nativeShortcut("Enter") + ")"
+            accessibleName: "Next match"
             onClicked: root.search(field.text, false)
         }
         IconButton {
@@ -107,7 +120,8 @@ Rectangle {
             iconSize: 16
             implicitWidth: 30
             implicitHeight: 30
-            tip: "Close (Esc)"
+            tip: "Close (" + Core.nativeShortcut("Esc") + ")"
+            accessibleName: "Close find bar"
             onClicked: root.closeBar()
         }
     }

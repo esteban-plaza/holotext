@@ -8,6 +8,8 @@ AbstractButton {
 
     property string iconName
     property string tip
+    // Spoken name; when empty, the name is the tip without its "(shortcut)" part.
+    property string accessibleName: ""
     property real iconSize: 18
     property color iconColor: Theme.text
 
@@ -15,7 +17,17 @@ AbstractButton {
     implicitHeight: 34
     padding: 8
     hoverEnabled: true
-    focusPolicy: Qt.NoFocus
+    focusPolicy: Qt.TabFocus
+
+    Accessible.role: Accessible.Button
+    Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.tip.replace(/\s*\(.*\)\s*$/, "")
+    Accessible.description: root.tip
+    Accessible.onPressAction: root.clicked()
+    Accessible.checkable: root.checkable
+    Accessible.checked: root.checked
+
+    Keys.onReturnPressed: root.click()
+    Keys.onEnterPressed: root.click()
 
     background: Rectangle {
         radius: 8
@@ -28,6 +40,17 @@ AbstractButton {
         name: root.iconName
         size: root.iconSize
         color: root.iconColor
+    }
+
+    // Keyboard focus ring, drawn just outside the button.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        visible: root.visualFocus
+        radius: 10
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.focusRing
     }
 
     HoverHandler {

@@ -21,6 +21,15 @@ HWND hwndOf(QQuickWindow* window)
     return window ? reinterpret_cast<HWND>(window->winId()) : nullptr;
 }
 
+// Settings > Personalization > Colors > Transparency effects (1 = on).
+int transparencyEffects()
+{
+    const QSettings personalize(
+        QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+        QSettings::NativeFormat);
+    return personalize.value(QStringLiteral("EnableTransparency"), 1).toInt();
+}
+
 } // namespace
 
 bool micaAvailable()
@@ -35,11 +44,7 @@ bool micaAvailable()
         // Remote sessions don't get the backdrop; DWM paints the area white instead.
         if (GetSystemMetrics(SM_REMOTESESSION))
             return false;
-        // Settings > Personalization > Colors > Transparency effects.
-        const QSettings personalize(
-            QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
-            QSettings::NativeFormat);
-        return personalize.value(QStringLiteral("EnableTransparency"), 1).toInt() != 0;
+        return transparencyEffects() != 0;
     }();
     return available;
 }
@@ -73,6 +78,19 @@ void setWinDarkMode(QQuickWindow* window, bool dark)
         return;
     const BOOL value = dark ? TRUE : FALSE;
     DwmSetWindowAttribute(hwnd, kUseImmersiveDarkMode, &value, sizeof(value));
+}
+
+bool winReduceMotion()
+{
+    BOOL animations = TRUE;
+    if (!SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0))
+        return false;
+    return animations == FALSE;
+}
+
+bool winReduceTransparency()
+{
+    return transparencyEffects() == 0;
 }
 
 } // namespace holotext
