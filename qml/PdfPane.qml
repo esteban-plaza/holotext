@@ -5,6 +5,9 @@ import Holotext
 
 Item {
     id: root
+    // A pinch zoom scales the page live before it re-renders: without clipping it spills over the
+    // toolbar and the sidebar.
+    clip: true
     // API
     readonly property int pageCount: pdfDoc.pageCount
     readonly property int currentPage: view.currentPage
@@ -158,6 +161,7 @@ Item {
     PdfMultiPageView {
         id: view
         anchors.fill: parent
+        clip: true
         document: pdfDoc
         onCurrentPageChanged: viewTimer.restart()
         onRenderScaleChanged: viewTimer.restart()
