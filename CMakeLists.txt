@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 # The release version lives here only; CI checks that the git tag matches it.
-project(holotext VERSION 0.2.0 LANGUAGES CXX)
+project(holotext VERSION 0.3.0 LANGUAGES CXX)
 
 set(HOLOTEXT_APP_ID "io.github.esteban_plaza.holotext" CACHE STRING "Reverse-DNS application id")
 
