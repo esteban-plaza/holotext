@@ -1,27 +1,54 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- A holocron, the cube that stores knowledge, with a badge of text lines: a document viewer. -->
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8b7bff"/>
-      <stop offset="1" stop-color="#22d3ee"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a86ff"/>
+      <stop offset="1" stop-color="#5b3fe0"/>
     </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
-      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="core" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1e1060" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#1e1060" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dff6ff"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9ecff"/>
+      <stop offset="1" stop-color="#8fdcff"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fcbf5"/>
+      <stop offset="1" stop-color="#4aa9e6"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3ee0f5"/>
+      <stop offset="1" stop-color="#0fb5d6"/>
+    </linearGradient>
   </defs>
-  <rect x="8" y="8" width="112" height="112" rx="30" fill="url(#g)"/>
-  <rect x="8" y="8" width="112" height="112" rx="30" fill="url(#shine)"/>
-  <!-- A holocron: an isometric cube with a glowing core. -->
-  <circle cx="64" cy="66" r="18" fill="url(#core)"/>
-  <g fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M64 28 98 47v38L64 104 30 85V47z"/>
-    <path d="M30 47l34 19 34-19M64 66v38"/>
+  <rect x="8" y="8" width="112" height="112" rx="27" fill="url(#bg)"/>
+  <ellipse cx="62" cy="99" rx="30" ry="6" fill="url(#shadow)"/>
+  <!-- the cube -->
+  <g stroke-linejoin="round" stroke-width="4">
+    <path d="M62 26 L94 44 L62 62 L30 44 Z" fill="url(#top)" stroke="url(#top)"/>
+    <path d="M30 44 L62 62 V98 L30 80 Z" fill="url(#left)" stroke="url(#left)"/>
+    <path d="M62 62 L94 44 V80 L62 98 Z" fill="url(#right)" stroke="url(#right)"/>
   </g>
-  <g fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3.5" stroke-linecap="round">
-    <path d="M47 56.5v19M81 56.5v19M47 37.5l17 9.5 17-9.5"/>
+  <!-- engraved panels with a glowing center on each face -->
+  <g fill="none" stroke="#5b3fe0" stroke-opacity="0.22" stroke-width="2" stroke-linejoin="round">
+    <path d="M62 34 L80 44 L62 54 L44 44 Z"/>
+    <path d="M37 52 L55 62 V83 L37 73 Z"/>
+    <path d="M69 62 L87 52 V73 L69 83 Z"/>
+  </g>
+  <g fill="#ffffff">
+    <path d="M62 40 L69 44 L62 48 L55 44 Z"/>
+    <path d="M43 61 L49 64.5 V72 L43 68.5 Z" fill-opacity="0.9"/>
+    <path d="M75 64.5 L81 61 V68.5 L75 72 Z" fill-opacity="0.8"/>
+  </g>
+  <!-- badge: lines of text -->
+  <circle cx="96" cy="96" r="16" fill="#ffffff"/>
+  <circle cx="96" cy="96" r="13" fill="url(#badge)"/>
+  <g stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+    <path d="M89.5 90.5 H102.5 M89.5 96 H99.5 M89.5 101.5 H101"/>
   </g>
 </svg>

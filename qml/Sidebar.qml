@@ -91,7 +91,7 @@ Rectangle {
                     spacing: 0
 
                     Label {
-                        text: "holotext"
+                        text: "Holotext"
                         color: Theme.textStrong
                         font.pixelSize: 15
                         font.bold: true

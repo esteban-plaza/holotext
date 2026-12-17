@@ -19,15 +19,15 @@
 
 [Setup]
 AppId={{5C7E2B1A-3D4F-4E8A-9B6C-1F2D3E4A5B6C}
-AppName=holotext
+AppName=Holotext
 AppVersion={#AppVersion}
-AppVerName=holotext {#AppVersion}
+AppVerName=Holotext {#AppVersion}
 AppPublisher=Esteban Plaza
 AppPublisherURL=https://github.com/esteban-plaza/holotext
 AppSupportURL=https://github.com/esteban-plaza/holotext
 AppUpdatesURL=https://github.com/esteban-plaza/holotext
 DefaultDirName={autopf}\holotext
-DefaultGroupName=holotext
+DefaultGroupName=Holotext
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -37,7 +37,7 @@ OutputDir={#OutputDir}
 OutputBaseFilename={#OutputBaseFilename}
 SetupIconFile=holotext.ico
 UninstallDisplayIcon={app}\holotext.exe
-UninstallDisplayName=holotext
+UninstallDisplayName=Holotext
 LicenseFile=..\..\LICENSE
 WizardStyle=modern
 Compression=lzma2/ultra64
@@ -56,8 +56,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\holotext"; Filename: "{app}\holotext.exe"
-Name: "{autodesktop}\holotext"; Filename: "{app}\holotext.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Holotext"; Filename: "{app}\holotext.exe"
+Name: "{autodesktop}\Holotext"; Filename: "{app}\holotext.exe"; Tasks: desktopicon
 
 [Registry]
 ; ProgID for Markdown files. Registered as an "Open with" handler only: the
@@ -79,7 +79,7 @@ Root: HKA; Subkey: "Software\Classes\holotext.pdf\DefaultIcon"; ValueType: strin
 Root: HKA; Subkey: "Software\Classes\holotext.pdf\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\holotext.exe"" ""%1"""
 Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "holotext.pdf"; ValueData: ""; Flags: uninsdeletevalue
 
-; Lists the extensions holotext handles, for the "Open with" dialog.
+; Lists the extensions Holotext handles, for the "Open with" dialog.
 Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".md"; ValueData: ""; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".markdown"; ValueData: ""; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\holotext.exe\SupportedTypes"; ValueType: string; ValueName: ".mdown"; ValueData: ""; Flags: uninsdeletekey

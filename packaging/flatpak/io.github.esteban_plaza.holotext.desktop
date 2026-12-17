@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=holotext
+Name=Holotext
 GenericName=Markdown Viewer
 Comment=Markdown with Mermaid diagrams, math and live reload
 Exec=holotext %f

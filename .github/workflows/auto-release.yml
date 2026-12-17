@@ -46,5 +46,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Release v$VERSION"
-          git tag -a "v$VERSION" -m "holotext v$VERSION"
+          git tag -a "v$VERSION" -m "Holotext v$VERSION"
           git push --atomic origin HEAD:main "v$VERSION"

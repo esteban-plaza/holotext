@@ -114,7 +114,7 @@ test("the showcase document renders every feature without throwing", () => {
   const fs = require("node:fs");
   const src = fs.readFileSync(path.join(__dirname, "..", "..", "data", "samples", "showcase.md"), "utf8");
   const { html, headings, stats } = r.render(src);
-  assert.equal(headings[0].text, "Welcome to holotext");
+  assert.equal(headings[0].text, "Welcome to Holotext");
   assert.equal(stats.diagrams, 7);
   assert.ok(html.length > 5000);
 });

@@ -76,7 +76,7 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release edit "$GITHUB_REF_NAME" --draft=true --notes-file notes.md
           else
-            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "holotext ${GITHUB_REF_NAME}" --notes-file notes.md $prerelease
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Holotext ${GITHUB_REF_NAME}" --notes-file notes.md $prerelease
           fi
 
   preview-draft:

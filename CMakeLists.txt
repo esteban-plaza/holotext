@@ -98,10 +98,10 @@ if(APPLE)
         set_source_files_properties("${icns}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     endif()
     set_target_properties(holotext PROPERTIES
-        OUTPUT_NAME holotext
+        OUTPUT_NAME Holotext
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in"
         MACOSX_BUNDLE_GUI_IDENTIFIER "${HOLOTEXT_APP_ID}"
-        MACOSX_BUNDLE_BUNDLE_NAME "holotext"
+        MACOSX_BUNDLE_BUNDLE_NAME "Holotext"
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     )

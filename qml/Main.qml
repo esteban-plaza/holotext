@@ -18,7 +18,7 @@ ApplicationWindow {
     minimumWidth: 640
     minimumHeight: 420
     visible: true
-    title: doc.hasDocument ? doc.fileName + " — holotext" : "holotext"
+    title: doc.hasDocument ? doc.fileName + " — Holotext" : "Holotext"
     color: Theme.windowBg
 
     property bool pageReady: false

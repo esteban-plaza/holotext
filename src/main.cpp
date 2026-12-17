@@ -42,14 +42,14 @@ int main(int argc, char* argv[])
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("holotext");
-    app.setApplicationDisplayName("holotext");
+    app.setApplicationDisplayName("Holotext");
     app.setOrganizationName("holotext");
     app.setApplicationVersion(HOLOTEXT_VERSION);
     app.setDesktopFileName(HOLOTEXT_APP_ID);
     app.setWindowIcon(QIcon(core::resourceDir() + "/icons/holotext.svg"));
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("holotext — a Markdown and PDF viewer with Mermaid diagrams."));
+    parser.setApplicationDescription(QStringLiteral("Holotext — a Markdown and PDF viewer with Mermaid diagrams."));
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("Markdown file to open"), QStringLiteral("[file]"));

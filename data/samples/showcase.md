@@ -1,10 +1,10 @@
 ---
-title: holotext showcase
+title: Holotext showcase
 ---
 
-# Welcome to holotext
+# Welcome to Holotext
 
-**holotext** is a Markdown and PDF viewer for Linux, macOS and Windows built with Qt 6 and QML. This page shows what it renders. Edit the file in any editor and the view **reloads live**, keeping your scroll position.
+**Holotext** is a Markdown and PDF viewer for Linux, macOS and Windows built with Qt 6 and QML. This page shows what it renders. Edit the file in any editor and the view **reloads live**, keeping your scroll position.
 
 > [!TIP]
 > Press <kbd>Ctrl</kbd> + <kbd>F</kbd> to search, <kbd>Ctrl</kbd> + <kbd>T</kbd> to switch themes and <kbd>Ctrl</kbd> + <kbd>B</kbd> to show the outline sidebar.
@@ -34,7 +34,7 @@ sequenceDiagram
     autonumber
     participant U as You
     participant E as Editor
-    participant V as holotext
+    participant V as Holotext
     U->>E: Save README.md
     E-->>V: file changed
     V->>V: Re-render, keep scroll
@@ -98,7 +98,7 @@ pie showData
 
 ```mermaid
 mindmap
-  root((holotext))
+  root((Holotext))
     Rendering
       markdown-it
       highlight.js

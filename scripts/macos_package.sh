@@ -1,5 +1,5 @@
 #!/bin/sh
-# Turns a built holotext.app into a self-contained, signed .dmg.
+# Turns a built Holotext.app into a self-contained, signed .dmg.
 #
 #   scripts/macos_package.sh BUILD_DIR OUT.dmg
 #
@@ -9,7 +9,7 @@ set -eu
 build=$1
 out=$2
 root=$(cd "$(dirname "$0")/.." && pwd)
-app="$build/holotext.app"
+app="$build/Holotext.app"
 
 macdeployqt "$app" -qmldir="$root/qml" -always-overwrite
 
@@ -30,6 +30,6 @@ stage=$(mktemp -d)
 cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
 rm -f "$out"
-hdiutil create -volname holotext -srcfolder "$stage" -fs HFS+ -format UDZO "$out" >/dev/null
+hdiutil create -volname Holotext -srcfolder "$stage" -fs HFS+ -format UDZO "$out" >/dev/null
 rm -rf "$stage"
 echo "wrote $out"

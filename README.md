@@ -1,4 +1,4 @@
-# holotext
+# Holotext
 
 A Markdown and PDF viewer for Linux, macOS and Windows, built with Qt 6 and QML. It renders GitHub-flavored
 Markdown with **Mermaid diagrams**, syntax-highlighted code and math, opens PDFs, and reloads live while you
@@ -6,7 +6,7 @@ edit the file in any editor. It only views documents; it doesn't edit them.
 
 The name comes from Star Wars holocrons: little cubes that hold knowledge and light up when you open them.
 
-![holotext showing a document with a Mermaid flowchart (dark theme)](docs/screenshot-dark.png)
+![Holotext showing a document with a Mermaid flowchart (dark theme)](docs/screenshot-dark.png)
 
 | Light theme with the outline | Start page |
 |---|---|
@@ -39,7 +39,7 @@ flatpak install --user ./holotext-*-linux-x86_64.flatpak
 flatpak run io.github.esteban_plaza.holotext README.md
 ```
 
-The KDE 6.10 runtime and the QtWebEngine base app come from Flathub. holotext shows up in your
+The KDE 6.10 runtime and the QtWebEngine base app come from Flathub. Holotext shows up in your
 application launcher; to make it the default app for Markdown files:
 
 ```sh
@@ -49,14 +49,14 @@ xdg-mime default io.github.esteban_plaza.holotext.desktop text/markdown
 ### Windows (x64)
 
 Run `holotext-*-windows-x64-setup.exe`. It installs per user by default (no admin rights needed), adds a
-Start menu entry and registers holotext under **Open with** for `.md` files. SmartScreen may warn because the
+Start menu entry and registers Holotext under **Open with** for `.md` files. SmartScreen may warn because the
 installer isn't signed yet: **More info → Run anyway**.
 
 ### macOS (Apple Silicon)
 
-Open the `.dmg` and drag **holotext** to Applications. Unless the release is notarized, the first launch
+Open the `.dmg` and drag **Holotext** to Applications. Unless the release is notarized, the first launch
 is blocked: right-click the app and choose **Open**, or run
-`xattr -dr com.apple.quarantine /Applications/holotext.app`.
+`xattr -dr com.apple.quarantine /Applications/Holotext.app`.
 
 ## Keyboard shortcuts
 
@@ -89,7 +89,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release   # add -DCMAKE_PREFIX_P
 cmake --build build
 ctest --test-dir build                                    # C++ unit tests
 ./build/holotext README.md                                # Linux
-./build/holotext.app/Contents/MacOS/holotext README.md    # macOS
+./build/Holotext.app/Contents/MacOS/Holotext README.md    # macOS
 ```
 
 A build tree finds `data/` in the source folder, so it runs without installing.
@@ -97,7 +97,7 @@ A build tree finds `data/` in the source folder, so it runs without installing.
 - **Flatpak**: `flatpak-builder --user --install --force-clean --install-deps-from=flathub build-dir packaging/flatpak/io.github.esteban_plaza.holotext.yml`
 - **Windows installer**: from a Visual Studio developer shell with Qt on the path, `pwsh scripts/windows_package.ps1 -BuildDir build -Version v0.2.0` (needs Inno Setup 6).
 - **Fluent preview on Linux/macOS**: configure with `-DHOLOTEXT_FLUENT_PREVIEW=ON` and run with `HOLOTEXT_FLUENT=1`.
-- **macOS disk image**: `scripts/macos_package.sh build holotext.dmg` (use the official Qt from the Qt installer or `aqt`; Homebrew's Qt doesn't produce a self-contained bundle).
+- **macOS disk image**: `scripts/macos_package.sh build Holotext.dmg` (use the official Qt from the Qt installer or `aqt`; Homebrew's Qt doesn't produce a self-contained bundle).
 - **Renderer tests**: `npm ci && npm test` (Node 20+).
 
 ## How it's built

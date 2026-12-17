@@ -84,7 +84,7 @@ Rectangle {
                     spacing: 0
 
                     Text {
-                        text: "holotext"
+                        text: "Holotext"
                         color: Theme.fText
                         font.family: Theme.fFont
                         font.pixelSize: 14
